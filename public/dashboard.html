@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sentinelle Pro</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="dash">
@@ -26,8 +26,8 @@
   </div>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script type="module">
-    import { createMap } from '/map.js';
-    import { detectServer, listenDemoDashboard } from '/transport.js';
+    import { createMap } from './map.js';
+    import { detectServer, listenDemoDashboard } from './transport.js';
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const LABEL = { open: 'Recherche', covered: 'Couverte', resolved: 'Résolue', cancelled: 'Annulée', false_alarm: 'Fausse alerte' };
     const map = createMap(document.getElementById('map'), { lat: 48.8566, lng: 2.3522, zoom: 13, controls: true });

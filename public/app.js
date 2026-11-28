@@ -395,7 +395,9 @@ async function start(profile) {
   renderTypeChips();
   bindUI();
   connectEvents();
-  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  try {
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission()?.catch?.(() => {});
+  } catch { /* notifications indisponibles (page intégrée) */ }
 }
 
 (async function boot() {

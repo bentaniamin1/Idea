@@ -1,18 +1,46 @@
 // Couche carte basée sur MapLibre GL JS, partagée par l'application et le tableau de bord.
-// Fond vectoriel OpenFreeMap (gratuit, sans clé). Repli automatique sur les tuiles raster OpenStreetMap.
+// Fond vectoriel OpenFreeMap (gratuit, sans clé). Repli automatique sur les tuiles raster OpenStreetMap
+// posées sur un plan quadrillé, qui reste lisible même sans aucun accès aux tuiles.
 
 const VECTOR_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-const RASTER_FALLBACK = {
-  version: 8,
-  sources: {
-    osm: {
-      type: 'raster', tileSize: 256, maxzoom: 19,
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+/**
+ * Style de secours : tuiles raster OpenStreetMap posées sur un plan quadrillé (carreaux de 250 m).
+ * Si les tuiles sont elles aussi inaccessibles (hors ligne, page intégrée), le quadrillage reste
+ * visible : on garde l'échelle des distances, ce qui compte pour juger « qui est proche ».
+ */
+function fallbackStyle({ lat, lng }) {
+  return {
+    version: 8,
+    sources: {
+      grid: { type: 'geojson', data: gridAround({ lat, lng }) },
+      osm: {
+        type: 'raster', tileSize: 256, maxzoom: 19,
+        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      },
     },
-  },
-  layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
-};
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#eceff1' } },
+      { id: 'grid', type: 'line', source: 'grid', paint: { 'line-color': ['case', ['get', 'major'], '#aab6be', '#d0d7dc'], 'line-width': ['case', ['get', 'major'], 1.4, 0.7] } },
+      { id: 'osm', type: 'raster', source: 'osm' },
+    ],
+  };
+}
+
+/** Lignes d'un quadrillage de 250 m (une ligne sur quatre marquée : 1 km) sur ±8 km. */
+function gridAround({ lat, lng }, half = 8000, step = 250) {
+  const dLat = 1 / 111320;
+  const dLng = 1 / (111320 * Math.cos((lat * Math.PI) / 180));
+  const features = [];
+  for (let i = -half; i <= half; i += step) {
+    const major = i % 1000 === 0;
+    features.push(
+      { type: 'Feature', properties: { major }, geometry: { type: 'LineString', coordinates: [[lng - half * dLng, lat + i * dLat], [lng + half * dLng, lat + i * dLat]] } },
+      { type: 'Feature', properties: { major }, geometry: { type: 'LineString', coordinates: [[lng + i * dLng, lat - half * dLat], [lng + i * dLng, lat + half * dLat]] } },
+    );
+  }
+  return { type: 'FeatureCollection', features };
+}
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
 
@@ -41,7 +69,7 @@ export function createMap(container, { lat, lng, zoom = 15, controls = false } =
   const fallback = () => {
     if (styleLoaded || fellBack) return;
     fellBack = true;
-    map.setStyle(RASTER_FALLBACK);
+    map.setStyle(fallbackStyle({ lat, lng }));
   };
   map.once('style.load', () => { styleLoaded = true; });
   map.on('error', fallback);
