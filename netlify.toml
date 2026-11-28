@@ -1,0 +1,13 @@
+# Déploiement Netlify (gratuit) : site statique, sans étape de build.
+# Sans serveur, l'application passe automatiquement en « mode démo » :
+# le moteur d'alerte tourne dans le navigateur, avec des volontaires simulés.
+[build]
+  publish = "public"
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(self), accelerometer=(self)"

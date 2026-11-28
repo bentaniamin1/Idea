@@ -41,6 +41,9 @@ body {
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
 .onboarding-card { width: 100%; max-width: 440px; }
 .brand { margin: 0; color: var(--red); font-size: 30px; letter-spacing: -.5px; }
+.demo-notice { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: #e6eefc; color: #1e3a8a; font-size: 13px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .demo-notice { background: #162544; color: #c7d7fe; } }
+:root[data-theme="dark"] .demo-notice { background: #162544; color: #c7d7fe; }
 .tagline { margin: 4px 0 18px; color: var(--muted); }
 form label { display: block; margin: 12px 0; font-weight: 500; }
 form label.row { font-weight: 400; }

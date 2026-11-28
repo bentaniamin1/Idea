@@ -15,6 +15,7 @@
     <div class="card onboarding-card">
       <h1 class="brand">Sentinelle</h1>
       <p class="tagline">Les gens les plus proches de vous, alertés en quelques secondes.</p>
+      <p id="demo-notice" class="demo-notice hidden"><strong>Mode démo</strong> : tout fonctionne sur cet appareil, avec des volontaires simulés. Pour que plusieurs téléphones s’alertent entre eux, il faut le serveur (voir README).</p>
       <form id="profile-form">
         <label>Prénom <input name="name" required maxlength="40" autocomplete="given-name"></label>
         <label>Formation aux premiers secours
@@ -95,6 +96,7 @@
       <div class="demo-bar">
         <span class="hint">Démo :</span>
         <button class="btn ghost small" id="seed-btn">+ 8 volontaires simulés</button>
+        <button class="btn ghost small" id="incident-btn">Simuler une urgence près de moi</button>
         <button class="btn ghost small" id="move-btn">Placer ma position</button>
         <a class="btn ghost small" href="/dashboard.html" target="_blank">Tableau de bord Pro</a>
       </div>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { distanceMeters, etaMinutes, rankResponders, updateReliability } from '../server/matching.js';
+import { distanceMeters, etaMinutes, rankResponders, updateReliability } from '../public/core/matching.js';
 
 const now = Date.now();
 const alert = { victimId: 'v', type: 'malaise', lat: 48.8566, lng: 2.3522 };

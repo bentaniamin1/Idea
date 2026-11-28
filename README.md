@@ -21,7 +21,29 @@
 | **Tableau de bord Pro** | `/dashboard.html` : carte, alertes, délai moyen d'arrivée (l'offre B2B) |
 | **Mode démo** | Volontaires simulés qui acceptent et se déplacent sur la carte |
 
-## Lancer
+## Tester gratuitement sur Netlify (sans serveur)
+
+Le site fonctionne en **hébergement statique**. Quand il ne trouve pas de serveur, il passe tout seul en **mode démo** : le moteur d'alerte tourne dans le navigateur, avec des volontaires et des urgences simulés.
+
+**Option 1 : glisser-déposer (2 minutes, sans compte GitHub)**
+1. Télécharge le dossier `public/` de ce dépôt.
+2. Va sur **app.netlify.com/drop** et dépose le dossier `public` dans la page.
+3. Netlify te donne une adresse en `https://….netlify.app`. Ouvre-la sur ton téléphone.
+
+**Option 2 : relié à GitHub (mise à jour automatique à chaque modification)**
+1. Sur **app.netlify.com** : *Add new site → Import an existing project → GitHub* → dépôt `Idea`.
+2. Choisis la branche `claude/fervent-pasteur-p8xqka`. Le fichier `netlify.toml` règle le reste (dossier `public`, pas de build).
+3. Clique sur *Deploy*.
+
+**À essayer en mode démo :**
+- *Demander de l'aide* : « + 8 volontaires simulés », puis **SOS**. Les volontaires acceptent et se rapprochent sur la carte.
+- *Être volontaire* : « Simuler une urgence près de moi ». Tu reçois l'alerte, tu acceptes, tu vois la fiche médicale.
+- *Détection de choc* : bouton « Tester », ou case à cocher puis secouer fort le téléphone.
+- *Tableau de bord Pro* : s'ouvre dans un autre onglet du même navigateur et se met à jour en direct.
+
+**Limite du mode démo :** tout se passe sur un seul appareil. Pour que de vrais téléphones s'alertent **entre eux**, il faut le serveur Node (voir ci-dessous ; Render ou Railway en gratuit).
+
+## Lancer avec le serveur
 
 Il faut Node.js 20 ou plus récent. Aucune installation n'est nécessaire.
 La carte utilise **MapLibre GL JS** avec le fond vectoriel gratuit **OpenFreeMap** (aucune clé API).
@@ -44,9 +66,11 @@ Pour tester sur téléphone (GPS, vibration, détection de choc), le navigateur 
 
 ```
 server/
-  matching.js   moteur de matching (distance, ETA, compétence, fiabilité, vagues), sans I/O
-  index.js      API REST + temps réel (Server-Sent Events), stockage en mémoire, simulation
+  index.js      expose le moteur en HTTP + temps réel (Server-Sent Events)
 public/
+  core/matching.js   matching (distance, ETA, compétence, fiabilité, rayon choisi, vagues), sans I/O
+  core/engine.js     toute la logique métier ; tourne sur le serveur OU dans le navigateur (mode démo)
+  transport.js       choisit le mode : serveur s'il répond, sinon moteur local
   index.html, app.js, style.css   application (installable comme une appli : PWA)
   map.js                           carte MapLibre GL (fond vectoriel OpenFreeMap, repli OSM raster)
   dashboard.html                   tableau de bord Pro
@@ -64,6 +88,7 @@ test/           tests node:test
 | `POST` | `/api/alerts/:id/respond` | `accept`, `decline`, `arrived`, `abandon` |
 | `POST` | `/api/alerts/:id/close` | `resolved`, `cancelled`, `false_alarm` |
 | `GET` | `/api/dashboard` | Données du tableau de bord |
+| `POST` | `/api/demo/seed` · `/api/demo/incident` | Démo : volontaires simulés · urgence simulée près d'un point |
 
 ## Limites du prototype (à faire avant la production)
 

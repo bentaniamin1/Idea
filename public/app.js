@@ -1,6 +1,7 @@
 // Client Sentinelle : SOS, volontariat, détection de choc, carte temps réel (MapLibre GL).
 
 import { createMap } from './map.js';
+import { createTransport } from './transport.js';
 
 const $ = (s) => document.querySelector(s);
 const DEFAULT_POS = { lat: 48.8566, lng: 2.3522 }; // Paris si la géolocalisation est refusée
@@ -18,12 +19,9 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage indisponible */ } },
 };
 
-async function api(path, body) {
-  const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Erreur');
-  return data;
-}
+// Serveur si disponible, sinon moteur dans le navigateur (mode démo, ex. Netlify). Voir transport.js.
+let transport;
+const api = (path, body) => transport.api(path, body);
 
 function toast(msg, ms = 3500) {
   const t = $('#toast');
@@ -164,38 +162,37 @@ function startGeolocation() {
 // ---------- Flux temps réel ----------
 
 function connectEvents() {
-  const es = new EventSource(`/api/events?userId=${state.me.id}`);
-  es.addEventListener('alert:new', (e) => {
-    const a = JSON.parse(e.data);
-    state.incoming.set(a.id, a);
-    beep();
-    systemNotify(`🚨 ${a.typeLabel} à ${fmtDist(a.distance)}`, 'Quelqu’un a besoin d’aide près de vous.');
-    toast(`🚨 ${a.typeLabel} à ${fmtDist(a.distance)} de vous`);
-    renderIncoming(); redraw();
-    map?.fit([state.pos, a]);
+  transport.subscribe(state.me.id, {
+    'alert:new': (a) => {
+      state.incoming.set(a.id, a);
+      beep();
+      systemNotify(`🚨 ${a.typeLabel} à ${fmtDist(a.distance)}`, 'Quelqu’un a besoin d’aide près de vous.');
+      toast(`🚨 ${a.typeLabel} à ${fmtDist(a.distance)} de vous`);
+      renderIncoming(); redraw();
+      map?.fit([state.pos, a]);
+    },
+    'alert:responder': (a) => {
+      state.incoming.set(a.id, a);
+      renderIncoming(); redraw();
+    },
+    'alert:update': (a) => {
+      const prevHelpers = state.myAlert?.helpers.length ?? 0;
+      state.myAlert = a;
+      if (a.helpers.length > prevHelpers) {
+        navigator.vibrate?.(200);
+        toast(`✅ ${a.helpers.at(-1).name} arrive pour vous aider`);
+        map?.fit([a, ...a.helpers]);
+      }
+      renderMyAlert(); redraw();
+    },
+    'alert:no_responder': () => {
+      beep();
+      toast('Personne n’est disponible à proximité. Appelez le 112 maintenant.', 8000);
+    },
+  }, {
+    onError: () => { $('#status-pill').textContent = 'Connexion perdue, reconnexion…'; },
+    onOpen: () => { if (!state.manualPos) $('#status-pill').textContent = transport.mode === 'demo' ? 'Mode démo (cet appareil)' : 'Connecté'; },
   });
-  es.addEventListener('alert:responder', (e) => {
-    const a = JSON.parse(e.data);
-    state.incoming.set(a.id, a);
-    renderIncoming(); redraw();
-  });
-  es.addEventListener('alert:update', (e) => {
-    const a = JSON.parse(e.data);
-    const prevHelpers = state.myAlert?.helpers.length ?? 0;
-    state.myAlert = a;
-    if (a.helpers.length > prevHelpers) {
-      navigator.vibrate?.(200);
-      toast(`✅ ${a.helpers.at(-1).name} arrive pour vous aider`);
-      map?.fit([a, ...a.helpers]);
-    }
-    renderMyAlert(); redraw();
-  });
-  es.addEventListener('alert:no_responder', () => {
-    beep();
-    toast('Personne n’est disponible à proximité. Appelez le 112 maintenant.', 8000);
-  });
-  es.onerror = () => { $('#status-pill').textContent = 'Connexion perdue, reconnexion…'; };
-  es.onopen = () => { if (!state.manualPos) $('#status-pill').textContent = 'Connecté'; };
 }
 
 // ---------- SOS ----------
@@ -376,6 +373,14 @@ function bindUI() {
     redraw();
     toast('8 volontaires simulés ajoutés autour de vous. Lancez un SOS !');
   };
+  $('#incident-btn').onclick = async () => {
+    if (!state.me.available) return toast('Activez d’abord « Disponible pour aider » dans l’onglet Volontaire.');
+    const a = await api('/api/demo/incident', state.pos);
+    document.querySelector('.tab[data-tab=volunteer]').click();
+    setTimeout(() => {
+      if (!state.incoming.has(a.id)) toast('Une personne fictive a besoin d’aide, mais hors de votre rayon d’alerte. Agrandissez-le !', 5000);
+    }, 600);
+  };
   $('#move-btn').onclick = () => {
     state.placing = true; state.manualPos = true;
     $('#move-btn').textContent = 'Touchez la carte…';
@@ -394,10 +399,12 @@ async function start(profile) {
 }
 
 (async function boot() {
-  state.meta = await api('/api/meta');
+  transport = await createTransport();
+  state.meta = transport.meta;
+  if (transport.mode === 'demo') $('#demo-notice').classList.remove('hidden');
   $('#radius-select').innerHTML = state.meta.alertRadii
     .map((m) => `<option value="${m}" ${m === state.meta.defaultAlertRadius ? 'selected' : ''}>${fmtRadius(m)}</option>`).join('');
-  $('#skill-select').innerHTML = Object.entries(state.meta.skills).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+  $('#skill-select').innerHTML = Object.entries(state.meta.skills).map(([k, v]) => `<option value="${k}" ${k === 'citoyen' ? 'selected' : ''}>${v.label}</option>`).join('');
   const saved = store.get('sentinelle:profile');
   const form = $('#profile-form');
   if (saved) {
