@@ -22,6 +22,7 @@
 ## Lancer
 
 Il faut Node.js 20 ou plus récent. Aucune installation n'est nécessaire.
+La carte utilise **MapLibre GL JS** avec le fond vectoriel gratuit **OpenFreeMap** (aucune clé API).
 
 ```bash
 npm start          # http://localhost:3000
@@ -45,6 +46,7 @@ server/
   index.js      API REST + temps réel (Server-Sent Events), stockage en mémoire, simulation
 public/
   index.html, app.js, style.css   application (installable comme une appli : PWA)
+  map.js                           carte MapLibre GL (fond vectoriel OpenFreeMap, repli OSM raster)
   dashboard.html                   tableau de bord Pro
 test/           tests node:test
 ```

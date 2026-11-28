@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sentinelle Pro</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -23,14 +23,12 @@
     </aside>
     <div id="map"></div>
   </div>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script type="module">
+    import { createMap } from '/map.js';
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const LABEL = { open: 'Recherche', covered: 'Couverte', resolved: 'Résolue', cancelled: 'Annulée', false_alarm: 'Fausse alerte' };
-    const map = L.map('map').setView([48.8566, 2.3522], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-    const layer = L.layerGroup().addTo(map);
-    const icon = (cls) => L.divIcon({ className: '', html: `<div class="marker ${cls}"></div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+    const map = createMap(document.getElementById('map'), { lat: 48.8566, lng: 2.3522, zoom: 13, controls: true });
     let centered = false;
 
     function render({ stats, users, alerts }) {
@@ -46,18 +44,20 @@
           <div class="hint">${esc(a.timeline.at(-1)?.text)}</div>
         </div>`).join('') : '<p class="hint">Aucune alerte.</p>';
 
-      layer.clearLayers();
-      const helperIds = new Set(alerts.flatMap((a) => ['open', 'covered'].includes(a.status) ? a.helpers.map((h) => h.id) : []));
-      for (const u of users) {
-        if (u.lat == null) continue;
-        L.marker([u.lat, u.lng], { icon: icon(helperIds.has(u.id) ? 'helper' : 'idle') }).addTo(layer)
-          .bindTooltip(`${esc(u.name)} · ${esc(u.skillLabel)} · fiabilité ${u.reliability}`);
+      if (!map) return;
+      const active = alerts.filter((x) => ['open', 'covered'].includes(x.status));
+      const helpers = new Map(active.flatMap((a) => a.helpers.map((h) => [h.id, a])));
+      const points = users.filter((u) => u.lat != null).map((u) => ({
+        id: `u:${u.id}`, lat: u.lat, lng: u.lng, cls: helpers.has(u.id) ? 'helper' : 'idle',
+        label: `${u.name} · ${u.skillLabel} · fiabilité ${u.reliability}`,
+      }));
+      const routes = [];
+      for (const a of active) {
+        points.push({ id: `a:${a.id}`, lat: a.lat, lng: a.lng, cls: 'alert', label: a.typeLabel });
+        for (const h of a.helpers) routes.push({ from: h, to: a, color: '#1f9d55' });
       }
-      for (const a of alerts.filter((x) => ['open', 'covered'].includes(x.status))) {
-        L.marker([a.lat, a.lng], { icon: icon('alert') }).addTo(layer).bindTooltip(esc(a.typeLabel));
-      }
-      const first = alerts[0] ?? users.find((u) => u.lat != null);
-      if (!centered && first) { map.setView([first.lat, first.lng], 14); centered = true; }
+      map.render({ points, routes });
+      if (!centered && points.length) { map.fit(points); centered = true; }
     }
 
     new EventSource('/api/events?userId=dashboard').addEventListener('snapshot', (e) => render(JSON.parse(e.data)));

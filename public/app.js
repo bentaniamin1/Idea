@@ -1,4 +1,6 @@
-// Client Sentinelle : SOS, volontariat, détection de choc, carte temps réel.
+// Client Sentinelle : SOS, volontariat, détection de choc, carte temps réel (MapLibre GL).
+
+import { createMap } from './map.js';
 
 const $ = (s) => document.querySelector(s);
 const DEFAULT_POS = { lat: 48.8566, lng: 2.3522 }; // Paris si la géolocalisation est refusée
@@ -55,52 +57,62 @@ function systemNotify(title, body) {
 
 // ---------- Carte ----------
 
-let map, meMarker, layer;
-const icon = (cls) => L.divIcon({ className: '', html: `<div class="marker ${cls}"></div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+let map = null;
 
 function initMap() {
-  // Le SOS doit fonctionner même si la carte (CDN) ne charge pas : réseau faible, bloqueur…
-  if (!window.L) { $('#map').innerHTML = '<p class="hint center" style="padding-top:40vh">Carte indisponible — l’alerte fonctionne quand même.</p>'; return; }
-  map = L.map('map', { zoomControl: false }).setView([state.pos.lat, state.pos.lng], 15);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-  meMarker = L.marker([state.pos.lat, state.pos.lng], { icon: icon('me') }).addTo(map).bindTooltip('Vous');
-  layer = L.layerGroup().addTo(map);
-  map.on('click', (e) => {
+  map = createMap($('#map'), { ...state.pos, zoom: 15 });
+  if (!map) return;
+  map.setMe(state.pos);
+  // Le panneau recouvre le bas de la carte (mobile) ou la gauche (bureau) : on centre dans la zone visible.
+  const sheet = document.querySelector('.sheet');
+  const pad = () => {
+    const wide = window.matchMedia('(min-width: 760px)').matches;
+    map.setPadding(wide ? { top: 0, bottom: 0, left: sheet.offsetWidth + 16, right: 0 } : { top: 40, bottom: sheet.offsetHeight, left: 0, right: 0 });
+  };
+  pad();
+  new ResizeObserver(pad).observe(sheet);
+  map.onClick((pos) => {
     if (!state.placing) return;
     state.placing = false;
     $('#move-btn').textContent = 'Placer ma position';
-    setPosition({ lat: e.latlng.lat, lng: e.latlng.lng }, true);
+    setPosition(pos, true);
   });
 }
 
+const GREEN = '#1f9d55';
+const RED = '#d7263d';
+
 function redraw() {
   if (!map) return;
-  layer.clearLayers();
+  const points = [];
+  const routes = [];
   const a = state.myAlert;
-  const busy = new Set(a?.helpers.map((h) => h.id) ?? []);
+  const active = a && ['open', 'covered'].includes(a.status);
+  const busy = new Set(active ? a.helpers.map((h) => h.id) : []);
   for (const u of state.simulated) {
-    if (!busy.has(u.id)) L.marker([u.lat, u.lng], { icon: icon('idle') }).addTo(layer).bindTooltip(`${u.name} · ${u.skillLabel}`);
+    if (!busy.has(u.id)) points.push({ id: `u:${u.id}`, lat: u.lat, lng: u.lng, cls: 'idle', label: `${u.name} · ${u.skillLabel}` });
   }
-  if (a && ['open', 'covered'].includes(a.status)) {
-    L.marker([a.lat, a.lng], { icon: icon('alert') }).addTo(layer).bindTooltip('Votre alerte');
+  if (active) {
+    points.push({ id: `a:${a.id}`, lat: a.lat, lng: a.lng, cls: 'alert', label: 'Votre alerte' });
     for (const h of a.helpers) {
-      L.marker([h.lat, h.lng], { icon: icon('helper') }).addTo(layer).bindTooltip(`${h.name} · ${h.eta} min`);
-      L.polyline([[h.lat, h.lng], [a.lat, a.lng]], { color: '#1f9d55', dashArray: '6 6', weight: 2 }).addTo(layer);
+      points.push({ id: `u:${h.id}`, lat: h.lat, lng: h.lng, cls: 'helper', label: `${h.name} · ${h.status === 'arrived' ? 'sur place' : `${h.eta} min`}` });
+      routes.push({ from: h, to: a, color: GREEN });
     }
   }
   for (const inc of state.incoming.values()) {
     if (!['open', 'covered'].includes(inc.status)) continue;
-    L.marker([inc.lat, inc.lng], { icon: icon('alert') }).addTo(layer).bindTooltip(inc.typeLabel);
-    L.polyline([[state.pos.lat, state.pos.lng], [inc.lat, inc.lng]], { color: '#d7263d', dashArray: '4 8', weight: 2 }).addTo(layer);
+    points.push({ id: `a:${inc.id}`, lat: inc.lat, lng: inc.lng, cls: 'alert', label: inc.typeLabel });
+    routes.push({ from: state.pos, to: inc, color: RED });
   }
+  map.render({ points, routes });
 }
 
 // ---------- Position ----------
 
 async function setPosition(pos, manual = false) {
   state.pos = pos;
-  meMarker?.setLatLng([pos.lat, pos.lng]);
-  if (manual) map?.panTo([pos.lat, pos.lng]);
+  map?.setMe(pos);
+  if (manual) map?.panTo(pos);
   if (state.me) await api(`/api/users/${state.me.id}/location`, pos).catch(() => {});
   redraw();
 }
@@ -137,6 +149,7 @@ function connectEvents() {
     systemNotify(`🚨 ${a.typeLabel} à ${fmtDist(a.distance)}`, 'Quelqu’un a besoin d’aide près de vous.');
     toast(`🚨 ${a.typeLabel} à ${fmtDist(a.distance)} de vous`);
     renderIncoming(); redraw();
+    map?.fit([state.pos, a]);
   });
   es.addEventListener('alert:responder', (e) => {
     const a = JSON.parse(e.data);
@@ -147,7 +160,11 @@ function connectEvents() {
     const a = JSON.parse(e.data);
     const prevHelpers = state.myAlert?.helpers.length ?? 0;
     state.myAlert = a;
-    if (a.helpers.length > prevHelpers) { navigator.vibrate?.(200); toast(`✅ ${a.helpers.at(-1).name} arrive pour vous aider`); }
+    if (a.helpers.length > prevHelpers) {
+      navigator.vibrate?.(200);
+      toast(`✅ ${a.helpers.at(-1).name} arrive pour vous aider`);
+      map?.fit([a, ...a.helpers]);
+    }
     renderMyAlert(); redraw();
   });
   es.addEventListener('alert:no_responder', () => {
