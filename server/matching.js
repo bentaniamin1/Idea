@@ -52,6 +52,13 @@ export const WAVES = [
   { radius: 5000, maxNotified: 20, timeoutMs: 30000 },
 ];
 
+/**
+ * Rayons d'alerte que chaque personne peut choisir : « prévenez-moi seulement
+ * si c'est à moins de X ». Personne n'est alerté au-delà de son choix.
+ */
+export const ALERT_RADII = [300, 500, 1000, 2000, 5000];
+export const DEFAULT_ALERT_RADIUS = 1000;
+
 const WALK_M_PER_MIN = 80; // ~4,8 km/h
 const DRIVE_M_PER_MIN = 500; // ~30 km/h en ville
 
@@ -68,7 +75,8 @@ export function skillWeight(skill, incidentType) {
 
 /**
  * Classe les intervenants éligibles pour une alerte.
- * - doit être disponible, localisé récemment, dans le rayon, et pas la victime
+ * - doit être disponible, localisé récemment, et pas la victime
+ * - doit être dans le rayon de la vague ET dans le rayon choisi par la personne
  * - score = compétence × fiabilité / (1 + ETA)
  */
 export function rankResponders(alert, users, { radius, exclude = new Set(), now = Date.now(), maxAgeMs = 10 * 60 * 1000 }) {
@@ -78,7 +86,7 @@ export function rankResponders(alert, users, { radius, exclude = new Set(), now 
     if (!u.available || u.lat == null || u.lng == null) continue;
     if (now - (u.lastSeen ?? 0) > maxAgeMs) continue;
     const distance = distanceMeters(alert, u);
-    if (distance > radius) continue;
+    if (distance > radius || distance > (u.alertRadius ?? DEFAULT_ALERT_RADIUS)) continue;
     const eta = etaMinutes(distance);
     const reliability = u.reliability ?? 1;
     const score = (skillWeight(u.skill, alert.type) * reliability) / (1 + eta);

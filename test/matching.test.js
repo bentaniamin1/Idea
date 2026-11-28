@@ -42,3 +42,13 @@ test('la fiabilité reste bornée et pénalise les abandons', () => {
   assert.equal(updateReliability(0.3, 'false_alarm_reporter'), 0.3);
   assert.equal(updateReliability(1, 'ignored'), 1);
 });
+
+test('personne n’est alerté au-delà du rayon qu’il a choisi', () => {
+  const users = [
+    at('proche-seulement', 700, 'medecin', { alertRadius: 500 }),
+    at('ok-loin', 700, 'citoyen', { alertRadius: 2000 }),
+    at('defaut', 1200, 'citoyen'), // rayon par défaut : 1 km
+  ];
+  const ids = rankResponders(alert, users, { radius: 5000, now }).map((r) => r.user.id);
+  assert.deepEqual(ids, ['ok-loin']);
+});

@@ -110,6 +110,11 @@ details { margin: 12px 0; } summary { cursor: pointer; font-weight: 500; }
 
 .switch-row { padding: 12px; border-radius: 12px; background: var(--bg); font-weight: 600; }
 .incoming { margin-top: 12px; }
+.radius-box { margin-top: 10px; }
+.radius-box.off { opacity: .45; pointer-events: none; }
+.chip.radius.active { background: #e6eefc; border-color: var(--blue); color: var(--blue); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.radius.active { background: #162544; } }
+:root[data-theme="dark"] .chip.radius.active { background: #162544; }
 .incident { border: 2px solid var(--red); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
 .incident.accepted { border-color: var(--green); }
 .incident h3 { margin: 0 0 4px; font-size: 17px; }

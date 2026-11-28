@@ -50,7 +50,13 @@ export function createMap(container, { lat, lng, zoom = 15, controls = false } =
   // Les lignes (trajets volontaire → victime) sont une source GeoJSON. Elle doit être
   // recréée à chaque changement de style.
   let lines = EMPTY;
+  let zone = EMPTY;
   const ensureLineLayer = () => {
+    if (!map.getSource('zone')) {
+      map.addSource('zone', { type: 'geojson', data: zone });
+      map.addLayer({ id: 'zone-fill', type: 'fill', source: 'zone', paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.08 } });
+      map.addLayer({ id: 'zone-line', type: 'line', source: 'zone', paint: { 'line-color': '#2563eb', 'line-width': 1.5, 'line-dasharray': [2, 2], 'line-opacity': 0.6 } });
+    }
     if (map.getSource('routes')) return;
     map.addSource('routes', { type: 'geojson', data: lines });
     map.addLayer({
@@ -111,6 +117,11 @@ export function createMap(container, { lat, lng, zoom = 15, controls = false } =
       };
       map.getSource('routes')?.setData(lines);
     },
+    /** Affiche (ou masque avec null) le cercle « je suis alerté jusqu'ici ». */
+    setZone(center, meters) {
+      zone = center && meters ? { type: 'FeatureCollection', features: [circle(center, meters)] } : EMPTY;
+      map.getSource('zone')?.setData(zone);
+    },
     /** Zone masquée par l'interface (panneau du bas, barre latérale) : la carte se centre dans la partie visible. */
     setPadding(padding) { map.setPadding(padding); },
     onClick(cb) { map.on('click', (e) => cb({ lat: e.lngLat.lat, lng: e.lngLat.lng })); },
@@ -124,4 +135,16 @@ export function createMap(container, { lat, lng, zoom = 15, controls = false } =
       map.fitBounds(b, { padding: 60, maxZoom, duration: 600 });
     },
   };
+}
+
+/** Polygone GeoJSON approximant un cercle de `meters` autour de `center`. */
+function circle({ lat, lng }, meters, steps = 64) {
+  const dLat = meters / 111320;
+  const dLng = meters / (111320 * Math.cos((lat * Math.PI) / 180));
+  const ring = [];
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    ring.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
+  }
+  return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
 }

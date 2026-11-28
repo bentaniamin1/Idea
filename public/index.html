@@ -31,6 +31,9 @@
           <input name="contacts" placeholder="06 12 34 56 78" inputmode="tel">
         </label>
         <label class="row"><input type="checkbox" name="available" checked> Je veux être alerté quand quelqu’un a besoin d’aide près de moi</label>
+        <label>M’alerter seulement si c’est à moins de
+          <select name="alertRadius" id="radius-select"></select>
+        </label>
         <button class="btn primary" type="submit">Commencer</button>
       </form>
     </div>
@@ -81,6 +84,11 @@
       <!-- Onglet volontaire -->
       <div class="tab-panel hidden" id="tab-volunteer">
         <label class="row switch-row"><input type="checkbox" id="available-toggle"> <span>Disponible pour aider</span></label>
+        <div id="radius-box" class="radius-box">
+          <div class="hint">M’alerter seulement si c’est à moins de :</div>
+          <div class="chips" id="radius-chips"></div>
+          <p class="hint" id="radius-help"></p>
+        </div>
         <div id="incoming" class="incoming"><p class="hint">Aucune alerte pour l’instant. Vous serez prévenu si quelqu’un a besoin d’aide près de vous.</p></div>
       </div>
 

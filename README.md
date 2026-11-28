@@ -11,6 +11,8 @@
 |---|---|
 | **SOS** | Choix du type d'urgence, compte à rebours de 5 s pour éviter les erreurs, bouton 112 toujours visible |
 | **Matching intelligent** | Classement par distance × compétence (médecin, infirmier, pompier, secouriste, PSC1, citoyen) × fiabilité |
+| **Rayon choisi par chacun** | Chaque volontaire décide s'il veut être alerté, et jusqu'où : 300 m, 500 m, 1 km (par défaut), 2 km ou 5 km. Sa zone s'affiche sur la carte. Il n'est jamais alerté au-delà |
+| **Arrivée en cours d'alerte** | Quelqu'un qui se rend disponible, agrandit son rayon ou s'approche pendant une alerte qui manque d'aide est prévenu tout de suite |
 | **Escalade par vagues** | 500 m → 1,5 km → 5 km, et arrêt dès qu'il y a assez d'intervenants |
 | **Détection de choc** | Accéléromètre au-delà de ~4 g, puis 15 s pour annuler (bouton « Tester » pour la démo) |
 | **Vie privée** | Nom et fiche médicale visibles **uniquement** par le volontaire qui accepte |
@@ -56,7 +58,7 @@ test/           tests node:test
 |---|---|---|
 | `POST` | `/api/users` | Inscription (nom, compétence, fiche médicale, proches) |
 | `POST` | `/api/users/:id/location` | Mise à jour de la position |
-| `POST` | `/api/users/:id/availability` | Disponible / indisponible |
+| `POST` | `/api/users/:id/availability` | Préférences : `available` (oui/non) et `alertRadius` (300, 500, 1000, 2000 ou 5000 m) |
 | `GET` | `/api/events?userId=…` | Flux temps réel (SSE) |
 | `POST` | `/api/alerts` | Déclencher une alerte |
 | `POST` | `/api/alerts/:id/respond` | `accept`, `decline`, `arrived`, `abandon` |

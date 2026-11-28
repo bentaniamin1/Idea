@@ -21,6 +21,7 @@ Ton idée de départ : *« alerter les gens les plus proches en cas d'accident �
 |---|---|---|
 | 1 | **Matching intelligent** : distance × compétence × fiabilité. Un médecin à 600 m passe devant un passant à 200 m pour un malaise. | On envoie la bonne personne, pas juste la plus proche. |
 | 2 | **Alerte par vagues** : 5 personnes à 500 m, puis 10 à 1,5 km, puis 20 à 5 km, et on s'arrête dès qu'il y a assez d'intervenants. | Pas de spam, pas de foule sur place. |
+| 2 bis | **Chacun choisit s'il veut être alerté, et jusqu'à quelle distance** (300 m à 5 km). Ceux qui se rendent disponibles pendant une alerte sont prévenus tout de suite. | Volontariat respecté, donc moins de désinscriptions ; on n'alerte que des gens prêts à se déplacer. |
 | 3 | **Détection automatique de choc** (accéléromètre) avec 15 s pour annuler. | Fonctionne même si la victime est inconsciente. **C'est l'argument commercial clé pour les motards, les assureurs et les travailleurs isolés.** |
 | 4 | **Fiche médicale** (groupe sanguin, allergies, traitements), dévoilée **uniquement** au volontaire qui accepte. | Utile aux secours, et respecte la vie privée. |
 | 5 | **Proches prévenus automatiquement** par SMS. | Rassure les familles, et c'est la principale raison d'installer l'appli. |

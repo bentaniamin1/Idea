@@ -7,7 +7,7 @@ import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import {
-  INCIDENT_TYPES, SKILLS, WAVES, distanceMeters, etaMinutes, rankResponders, updateReliability,
+  INCIDENT_TYPES, SKILLS, WAVES, ALERT_RADII, DEFAULT_ALERT_RADIUS, distanceMeters, etaMinutes, rankResponders, updateReliability,
 } from './matching.js';
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -35,7 +35,7 @@ function notifyDashboards() {
 
 function publicUser(u) {
   return { id: u.id, name: u.name, skill: u.skill, skillLabel: SKILLS[u.skill]?.label, available: u.available,
-    lat: u.lat, lng: u.lng, reliability: Number(u.reliability.toFixed(2)), simulated: !!u.simulated };
+    alertRadius: u.alertRadius, lat: u.lat, lng: u.lng, reliability: Number(u.reliability.toFixed(2)), simulated: !!u.simulated };
 }
 
 /** Ce que voit un intervenant. Les infos médicales ne sont visibles qu'après acceptation. */
@@ -213,6 +213,7 @@ function seedResponders({ lat, lng, count = 8, radius = 2000 }) {
       lat: lat + (d * Math.cos(angle)) / 111320,
       lng: lng + (d * Math.sin(angle)) / (111320 * Math.cos((lat * Math.PI) / 180)),
       available: true,
+      alertRadius: [1000, 2000, 5000][Math.floor(Math.random() * 3)],
     });
     u.simulated = true;
     created.push(u);
@@ -249,17 +250,41 @@ function simulateResponder(user, alert) {
   }, 2000 + Math.random() * 6000);
 }
 
+/**
+ * Quelqu'un vient de se rendre disponible, de changer son rayon ou de se déplacer :
+ * s'il se trouve près d'une alerte qui manque encore d'aide, on le prévient tout de suite
+ * (sans attendre la vague suivante), dans la limite de son rayon et de la vague en cours.
+ */
+function offerOpenAlerts(user) {
+  for (const alert of alerts.values()) {
+    if (alert.status !== 'open' || alert.responders[user.id]) continue;
+    const radius = WAVES[Math.min(alert.wave, WAVES.length - 1)].radius;
+    if (!rankResponders(alert, [user], { radius }).length) continue;
+    alert.responders[user.id] = { status: 'notified', at: Date.now() };
+    log(alert, `${user.name} vient de se rendre disponible à proximité et a été alerté.`);
+    notifyUser(user.id, 'alert:new', alertForResponder(alert, user.id));
+    pushAlertUpdates(alert);
+  }
+}
+
 function respondSafe(alert, userId, action) {
   try { respond(alert, userId, action); } catch { /* état changé entre-temps : on ignore */ }
 }
 
 // ---------- Utilitaires HTTP ----------
 
-function makeUser({ name, skill = 'citoyen', lat = null, lng = null, available = false, medical = null, contacts = [] }) {
+function parseRadius(r) {
+  if (r == null) return DEFAULT_ALERT_RADIUS;
+  if (!ALERT_RADII.includes(Number(r))) throw httpError(400, 'Rayon d’alerte invalide');
+  return Number(r);
+}
+
+function makeUser({ name, skill = 'citoyen', lat = null, lng = null, available = false, alertRadius, medical = null, contacts = [] }) {
   if (!name || typeof name !== 'string') throw httpError(400, 'Nom requis');
   if (!SKILLS[skill]) throw httpError(400, 'Compétence invalide');
   const u = {
     id: randomUUID(), name: name.slice(0, 40), skill, lat, lng, available: !!available, reliability: 1,
+    alertRadius: parseRadius(alertRadius),
     lastSeen: Date.now(),
     medical: medical ? {
       bloodType: String(medical.bloodType ?? '').slice(0, 5), allergies: String(medical.allergies ?? '').slice(0, 200),
@@ -330,7 +355,7 @@ async function route(req, res) {
   let match;
 
   if (req.method === 'GET' && p === '/api/meta') {
-    return json(res, 200, { incidentTypes: INCIDENT_TYPES, skills: SKILLS, waves: WAVES });
+    return json(res, 200, { incidentTypes: INCIDENT_TYPES, skills: SKILLS, waves: WAVES, alertRadii: ALERT_RADII, defaultAlertRadius: DEFAULT_ALERT_RADIUS });
   }
 
   if (req.method === 'GET' && p === '/api/events') {
@@ -353,6 +378,7 @@ async function route(req, res) {
   if (req.method === 'POST' && p === '/api/users') {
     const body = await readBody(req);
     const u = makeUser(body);
+    offerOpenAlerts(u);
     notifyDashboards();
     return json(res, 201, publicUser(u));
   }
@@ -362,6 +388,7 @@ async function route(req, res) {
     const { lat, lng } = await readBody(req);
     if (!isCoord(lat, lng)) throw httpError(400, 'Coordonnées invalides');
     Object.assign(u, { lat, lng, lastSeen: Date.now() });
+    offerOpenAlerts(u);
     for (const a of alerts.values()) if (a.responders[u.id] && ['open', 'covered'].includes(a.status)) pushAlertUpdates(a);
     notifyDashboards();
     return json(res, 200, publicUser(u));
@@ -369,9 +396,11 @@ async function route(req, res) {
 
   if (req.method === 'POST' && (match = m(/^\/api\/users\/([\w-]+)\/availability$/))) {
     const u = getUser(match[1]);
-    const { available } = await readBody(req);
-    u.available = !!available;
+    const { available, alertRadius } = await readBody(req);
+    if (available !== undefined) u.available = !!available;
+    if (alertRadius !== undefined) u.alertRadius = parseRadius(alertRadius);
     u.lastSeen = Date.now();
+    offerOpenAlerts(u);
     notifyDashboards();
     return json(res, 200, publicUser(u));
   }

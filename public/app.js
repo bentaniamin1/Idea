@@ -10,7 +10,7 @@ const SOS_COUNTDOWN = 5;
 
 const state = {
   meta: null, me: null, pos: null, selectedType: 'accident_route',
-  myAlert: null, incoming: new Map(), placing: false, simulated: [],
+  myAlert: null, incoming: new Map(), placing: false, simulated: [], tab: 'sos',
 };
 
 const store = {
@@ -34,6 +34,7 @@ function toast(msg, ms = 3500) {
 }
 
 const fmtDist = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`);
+const fmtRadius = (m) => (m >= 1000 ? `${String(m / 1000).replace('.', ',')} km` : `${m} m`);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- Alerte sonore / vibration / notification ----------
@@ -105,6 +106,28 @@ function redraw() {
     routes.push({ from: state.pos, to: inc, color: RED });
   }
   map.render({ points, routes });
+  // Cercle de la zone d'alerte : visible dans l'onglet Volontaire quand on est disponible.
+  map.setZone(state.tab === 'volunteer' && state.me?.available ? state.pos : null, state.me?.alertRadius);
+}
+
+// ---------- Rayon d'alerte choisi par le volontaire ----------
+
+function renderRadius() {
+  const r = state.me.alertRadius;
+  $('#radius-chips').innerHTML = state.meta.alertRadii
+    .map((m) => `<button class="chip radius ${m === r ? 'active' : ''}" data-radius="${m}">${fmtRadius(m)}</button>`).join('');
+  const walk = Math.round(r / 80);
+  $('#radius-help').textContent = state.me.available
+    ? `Vous ne serez alerté que pour une urgence à moins de ${fmtRadius(r)} (≈ ${walk >= 60 ? `${Math.round(walk / 6) / 10} h` : `${walk} min`} à pied).`
+    : 'Activez « Disponible pour aider » pour recevoir des alertes.';
+  $('#radius-box').classList.toggle('off', !state.me.available);
+}
+
+async function updatePrefs(prefs) {
+  state.me = await api(`/api/users/${state.me.id}/availability`, prefs);
+  const saved = store.get('sentinelle:profile');
+  if (saved) store.set('sentinelle:profile', { ...saved, available: state.me.available, alertRadius: state.me.alertRadius });
+  renderRadius(); redraw();
 }
 
 // ---------- Position ----------
@@ -317,6 +340,8 @@ function bindUI() {
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
     $('#tab-sos').classList.toggle('hidden', t.dataset.tab !== 'sos');
     $('#tab-volunteer').classList.toggle('hidden', t.dataset.tab !== 'volunteer');
+    state.tab = t.dataset.tab;
+    redraw();
   }));
   $('#sos-btn').onclick = () => startCountdown({
     seconds: SOS_COUNTDOWN, title: state.meta.incidentTypes[state.selectedType].label, text: 'Les volontaires à proximité vont être alertés.',
@@ -330,8 +355,18 @@ function bindUI() {
   }));
   $('#available-toggle').checked = state.me.available;
   $('#available-toggle').onchange = async (e) => {
-    state.me = await api(`/api/users/${state.me.id}/availability`, { available: e.target.checked });
-    toast(state.me.available ? 'Vous êtes disponible pour aider.' : 'Vous ne recevrez plus d’alertes.');
+    await updatePrefs({ available: e.target.checked });
+    toast(state.me.available ? `Vous serez alerté à moins de ${fmtRadius(state.me.alertRadius)}.` : 'Vous ne recevrez plus d’alertes.');
+  };
+  renderRadius();
+  $('#radius-chips').onclick = async (e) => {
+    const r = Number(e.target.dataset.radius);
+    if (!r || r === state.me.alertRadius) return;
+    await updatePrefs({ alertRadius: r });
+    map?.fit([
+      { lat: state.pos.lat + r / 111320, lng: state.pos.lng }, { lat: state.pos.lat - r / 111320, lng: state.pos.lng },
+    ], 17);
+    toast(`Vous serez alerté à moins de ${fmtRadius(r)}.`);
   };
   $('#crash-toggle').onchange = (e) => toggleCrash(e.target.checked);
   $('#crash-test').onclick = triggerCrash;
@@ -360,6 +395,8 @@ async function start(profile) {
 
 (async function boot() {
   state.meta = await api('/api/meta');
+  $('#radius-select').innerHTML = state.meta.alertRadii
+    .map((m) => `<option value="${m}" ${m === state.meta.defaultAlertRadius ? 'selected' : ''}>${fmtRadius(m)}</option>`).join('');
   $('#skill-select').innerHTML = Object.entries(state.meta.skills).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
   const saved = store.get('sentinelle:profile');
   const form = $('#profile-form');
@@ -376,6 +413,7 @@ async function start(profile) {
     const f = new FormData(form);
     const profile = {
       name: f.get('name').trim(), skill: f.get('skill'), available: f.get('available') === 'on',
+      alertRadius: Number(f.get('alertRadius')),
       medical: { bloodType: f.get('bloodType'), allergies: f.get('allergies'), conditions: f.get('conditions') },
       contacts: f.get('contacts').split(',').map((s) => s.trim()).filter(Boolean),
     };
