@@ -21,7 +21,7 @@ export function createMap(container, { lat, lng, zoom = 15, controls = false } =
     return null;
   }
 
-  const map = L.map(container, { zoomControl: controls, attributionControl: true, zoomSnap: 1, maxZoom: MAP_TILES.maxZoom ?? 19 })
+  const map = L.map(container, { zoomControl: controls, attributionControl: true, zoomSnap: 1, maxZoom: MAP_TILES.maxZoom ?? 19, minZoom: MAP_TILES.minZoom ?? 3 })
     .setView([lat, lng], zoom);
   map.attributionControl.setPrefix(false);
 
