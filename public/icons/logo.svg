@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Sentinelle">
+  <!-- Ondes : la proximité. Cœur : l'entraide. -->
+  <path d="M18 30 A40 40 0 0 1 82 30" fill="none" stroke="#0E6E73" stroke-width="5" stroke-linecap="round" opacity=".35"/>
+  <path d="M28 36 A28 28 0 0 1 72 36" fill="none" stroke="#0E6E73" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+  <path d="M50 90 C30 77 24 66 24 57 C24 49 30 43 37 43 C42.5 43 47 46 50 51 C53 46 57.5 43 63 43 C70 43 76 49 76 57 C76 66 70 77 50 90 Z" fill="#F2545B"/>
+</svg>

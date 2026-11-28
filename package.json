@@ -1,12 +1,28 @@
 {
   "name": "sentinelle",
   "version": "0.1.0",
-  "description": "Alerte les personnes les plus proches (et les plus qualifiées) en cas d'accident ou d'urgence.",
+  "description": "Sentinelle : entraide entre voisins. Alerte les personnes les plus proches et les plus qualifiées en cas d'urgence.",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:e2e": "node e2e/parcours.js",
+    "android": "npx cap sync android && npx cap open android",
+    "ios": "npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor-firebase/authentication": "^8.6.0",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "firebase": "^12.19.0",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
   }
 }

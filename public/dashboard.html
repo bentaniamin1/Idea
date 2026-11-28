@@ -4,27 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sentinelle Pro</title>
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="dash">
     <aside>
-      <h1 class="brand">Sentinelle <span style="color:var(--text)">Pro</span></h1>
-      <p class="hint">Supervision temps réel — entreprises, collectivités, organisateurs d’événements.</p>
-      <p id="demo-hint" class="demo-notice hidden"><strong>Mode démo</strong> : gardez l’onglet de l’application ouvert dans ce navigateur, ce tableau se met à jour à partir de lui.</p>
+      <div class="dash-brand">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 30 A40 40 0 0 1 82 30" fill="none" stroke="#0E6E73" stroke-width="5" stroke-linecap="round" opacity=".35"/><path d="M28 36 A28 28 0 0 1 72 36" fill="none" stroke="#0E6E73" stroke-width="5" stroke-linecap="round" opacity=".7"/><path d="M50 90 C30 77 24 66 24 57 C24 49 30 43 37 43 C42.5 43 47 46 50 51 C53 46 57.5 43 63 43 C70 43 76 49 76 57 C76 66 70 77 50 90 Z" fill="#F2545B"/></svg>
+        <h1>sentinelle <span>pro</span></h1>
+      </div>
+      <p class="hint">Vos équipes, vos sites, vos événements : qui a besoin d’aide, et qui arrive, en temps réel.</p>
+      <p id="demo-hint" class="notice hidden"><strong>Mode découverte.</strong> Gardez l’onglet de l’application ouvert dans ce navigateur : cette vue se met à jour à partir de lui.</p>
       <div class="kpis">
         <div class="kpi"><b id="k-resp">0</b><span>volontaires disponibles</span></div>
         <div class="kpi"><b id="k-active">0</b><span>alertes actives</span></div>
         <div class="kpi"><b id="k-total">0</b><span>alertes au total</span></div>
-        <div class="kpi"><b id="k-arrival">—</b><span>délai moyen 1ᵉʳ arrivé</span></div>
+        <div class="kpi accent"><b id="k-arrival">—</b><span>délai moyen 1ᵉʳ arrivé</span></div>
       </div>
-      <h2 style="font-size:16px">Alertes</h2>
+      <h2 style="font-size:18px">Alertes</h2>
       <div id="alerts"><p class="hint">Aucune alerte.</p></div>
     </aside>
     <div id="map"></div>
   </div>
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
   <script type="module">
     import { createMap } from './map.js';
     import { detectServer, listenDemoDashboard } from './transport.js';
@@ -56,14 +63,14 @@
       const routes = [];
       for (const a of active) {
         points.push({ id: `a:${a.id}`, lat: a.lat, lng: a.lng, cls: 'alert', label: a.typeLabel });
-        for (const h of a.helpers) routes.push({ from: h, to: a, color: '#1f9d55' });
+        for (const h of a.helpers) routes.push({ from: h, to: a, color: '#0E6E73' });
       }
       map.render({ points, routes });
       if (!centered && points.length) { map.fit(points); centered = true; }
     }
 
     if (await detectServer()) {
-      new EventSource('/api/events?userId=dashboard').addEventListener('snapshot', (e) => render(JSON.parse(e.data)));
+      new EventSource(`/api/events?${new URLSearchParams({ userId: 'dashboard', key: new URLSearchParams(location.search).get('key') ?? '' })}`).addEventListener('snapshot', (e) => render(JSON.parse(e.data)));
     } else {
       // Mode démo (sans serveur) : les données viennent de l'onglet de l'application, dans le même navigateur.
       document.getElementById('demo-hint').classList.remove('hidden');

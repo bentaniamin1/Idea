@@ -3,32 +3,44 @@
 //  - « démo »    : pas de serveur (hébergement statique, ex. Netlify) → le moteur tourne dans le navigateur.
 // L'application utilise la même interface dans les deux cas : api(), subscribe(), meta, mode.
 
+import { API_BASE } from './config.js';
+
 const DEMO_CHANNEL = 'sentinelle-demo';
+const base = API_BASE.replace(/\/$/, '');
 
 async function detectServer() {
   try {
-    const res = await fetch('/api/meta', { headers: { Accept: 'application/json' } });
+    const res = await fetch(`${base}/api/meta`, { headers: { Accept: 'application/json' } });
     if (res.ok && (res.headers.get('content-type') ?? '').includes('json')) return await res.json();
   } catch { /* pas de serveur */ }
   return null;
 }
 
-function remoteTransport(meta) {
+function remoteTransport(meta, getToken) {
   return {
     mode: 'server',
     meta,
     async api(path, body) {
-      const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+      const token = await getToken();
+      const headers = { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+      const res = await fetch(base + path, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erreur');
       return data;
     },
     subscribe(target, handlers, { onOpen, onError } = {}) {
-      const es = new EventSource(`/api/events?userId=${encodeURIComponent(target)}`);
-      for (const [event, fn] of Object.entries(handlers)) es.addEventListener(event, (e) => fn(JSON.parse(e.data)));
-      if (onOpen) es.onopen = onOpen;
-      if (onError) es.onerror = onError;
-      return () => es.close();
+      // EventSource ne permet pas d'en-tête : le jeton (s'il y en a un) passe dans l'adresse.
+      let es = null;
+      let closed = false;
+      getToken().then((token) => {
+        if (closed) return;
+        const q = new URLSearchParams({ userId: target, ...(token ? { token } : {}) });
+        es = new EventSource(`${base}/api/events?${q}`);
+        for (const [event, fn] of Object.entries(handlers)) es.addEventListener(event, (e) => fn(JSON.parse(e.data)));
+        if (onOpen) es.onopen = onOpen;
+        if (onError) es.onerror = onError;
+      });
+      return () => { closed = true; es?.close(); };
     },
   };
 }
@@ -73,9 +85,9 @@ export function listenDemoDashboard(onSnapshot) {
   return () => ch.close();
 }
 
-export async function createTransport() {
+export async function createTransport({ getToken = async () => null } = {}) {
   const meta = await detectServer();
-  return meta ? remoteTransport(meta) : localTransport();
+  return meta ? remoteTransport(meta, getToken) : localTransport();
 }
 
 export { detectServer };

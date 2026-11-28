@@ -1,0 +1,18 @@
+{
+  "appId": "app.sentinelle.entraide",
+  "appName": "Sentinelle",
+  "webDir": "public",
+  "backgroundColor": "#FBF7F2",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": false,
+      "providers": ["google.com", "apple.com", "microsoft.com", "phone"]
+    }
+  }
+}

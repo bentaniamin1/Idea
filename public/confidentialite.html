@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confidentialité · Sentinelle</title>
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .doc { max-width: 680px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+    .doc h1 { font-size: 34px; font-weight: 800; letter-spacing: -.03em; margin: 12px 0 6px; }
+    .doc h2 { font-size: 21px; margin: 32px 0 10px; }
+    .doc p, .doc li { max-width: 65ch; }
+    .doc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .doc th, .doc td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    .doc th { font-family: var(--font-display); }
+    .table-wrap { overflow-x: auto; }
+    .todo { background: var(--coral-soft); color: var(--coral-ink); padding: 1px 6px; border-radius: 6px; font-weight: 600; }
+    .back { color: var(--teal-ink); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="doc">
+    <a class="back" href="./">← Retour à Sentinelle</a>
+    <h1>Politique de confidentialité</h1>
+    <p class="hint">Dernière mise à jour : 28 novembre 2026</p>
+
+    <p>Sentinelle met en relation une personne qui a besoin d’aide avec des voisins volontaires proches d’elle. Pour cela, nous traitons quelques données personnelles, dont votre position. Cette page explique lesquelles, pourquoi, et vos droits. <strong>Sentinelle n’affiche aucune publicité et ne vend aucune donnée.</strong></p>
+
+    <h2>Qui est responsable</h2>
+    <p>Éditeur : <span class="todo">À compléter : nom de l’éditeur ou de la société</span>. Contact pour toute question ou demande sur vos données : <span class="todo">À compléter : adresse e-mail de contact</span>.</p>
+
+    <h2>Les données que nous utilisons</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Donnée</th><th>Pourquoi</th><th>Qui la voit</th></tr></thead>
+        <tbody>
+          <tr><td>Compte (identifiant Google, Apple, Microsoft ou numéro de téléphone)</td><td>Vous connecter et éviter les faux profils</td><td>Personne d’autre que vous</td></tr>
+          <tr><td>Prénom et formation aux premiers secours</td><td>Dire à la personne aidée qui arrive</td><td>La personne que vous aidez, ou les voisins qui viennent vous aider</td></tr>
+          <tr><td>Position</td><td>Trouver les voisins les plus proches</td><td>Lors d’une alerte : la position de l’alerte est montrée aux voisins prévenus ; la vôtre n’est montrée à la personne aidée que si vous acceptez de venir</td></tr>
+          <tr><td>Fiche santé (facultative)</td><td>Aider les volontaires et les secours</td><td>Uniquement le voisin qui accepte de venir vous aider, pendant l’alerte</td></tr>
+          <tr><td>Numéros de vos proches (facultatif)</td><td>Les prévenir quand vous lancez une alerte</td><td>Personne d’autre</td></tr>
+          <tr><td>Historique des alertes</td><td>Fonctionnement, sécurité, lutte contre les abus</td><td>L’équipe Sentinelle</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Votre position</h2>
+    <p>Sentinelle utilise votre position <strong>uniquement quand l’application est ouverte</strong>. Elle ne la suit pas en arrière-plan. Si vous êtes volontaire, vous choisissez la distance au-delà de laquelle vous ne serez jamais sollicité. Vous pouvez vous rendre indisponible à tout moment.</p>
+
+    <h2>Vos données de santé</h2>
+    <p>La fiche santé est facultative. Ce sont des données sensibles : vous les renseignez avec votre accord explicite, et elles ne sont montrées qu’au voisin qui a accepté de vous aider, le temps de l’alerte.</p>
+
+    <h2>Combien de temps nous les gardons</h2>
+    <ul>
+      <li>Positions : remplacées à chaque mise à jour, aucun historique de vos déplacements n’est conservé.</li>
+      <li>Alertes : 12 mois, puis anonymisées pour les statistiques.</li>
+      <li>Compte : jusqu’à sa suppression. Vous pouvez supprimer votre compte à tout moment, en écrivant au contact ci-dessus.</li>
+    </ul>
+
+    <h2>Avec qui nous les partageons</h2>
+    <p>Avec personne à des fins commerciales. Nos prestataires techniques (hébergement, envoi des SMS de connexion via Firebase de Google) traitent les données pour notre compte uniquement. Nous les communiquerions aux autorités seulement si la loi l’impose.</p>
+
+    <h2>Vos droits</h2>
+    <p>Conformément au RGPD, vous pouvez accéder à vos données, les corriger, les supprimer, vous opposer à leur traitement ou demander leur portabilité, en écrivant au contact ci-dessus. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+
+    <h2>Important</h2>
+    <p>Sentinelle ne remplace pas les services d’urgence. En cas d’urgence, appelez le 112 (ou le 15, le 17, le 18, ou le 114 par SMS).</p>
+  </main>
+</body>
+</html>

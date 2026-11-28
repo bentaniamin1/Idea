@@ -20,6 +20,19 @@ const newId = () => globalThis.crypto?.randomUUID?.()
 
 const isCoord = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 const ACTIVE = ['open', 'covered'];
+
+/** « 1 voisin prévenu », « 3 voisins prévenus ». */
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+const fmtRadius = (m) => (m >= 1000 ? `${String(m / 1000).replace('.', ',')} km` : `${m} m`);
+/** Prénom sans le suffixe des profils de démonstration. */
+const shortName = (u) => String(u?.name ?? '').replace(/\s*\(démo\)$/, '');
+/** Rôle en quelques mots pour l'historique : « Karim, secouriste, arrive… ». Rien pour un simple voisin. */
+const ROLE = { medecin: 'médecin', infirmier: 'infirmier·e', pompier: 'pompier', secouriste: 'secouriste', psc1: 'formé·e aux premiers secours', citoyen: '' };
+const withRole = (u) => (ROLE[u.skill] ? `${shortName(u)}, ${ROLE[u.skill]},` : shortName(u));
+function etaText(minutes) {
+  if (minutes <= 1) return 'tout près';
+  return `environ ${minutes} min`;
+}
 const FIRST_NAMES = ['Sarah', 'Karim', 'Léa', 'Youssef', 'Inès', 'Thomas', 'Nadia', 'Hugo', 'Fatou', 'Lucas', 'Amina', 'Julien'];
 const SIM_SKILLS = ['citoyen', 'citoyen', 'psc1', 'psc1', 'secouriste', 'infirmier', 'medecin', 'pompier'];
 
@@ -35,6 +48,7 @@ function randomAround({ lat, lng }, maxD, minD = 0) {
 
 export function createEngine() {
   const users = new Map(); // id -> utilisateur
+  const byAuth = new Map(); // identifiant de compte (Firebase uid) -> id utilisateur
   const alerts = new Map(); // id -> alerte
   const listeners = new Map(); // userId | 'dashboard' -> Set<(event, data) => void>
   const timers = new Set();
@@ -131,7 +145,7 @@ export function createEngine() {
     const wave = WAVES[n];
     if (!wave) {
       if (acceptedCount(alert) === 0) {
-        log(alert, 'Aucun volontaire disponible à proximité : appelez le 112 si ce n’est pas déjà fait.');
+        log(alert, 'Aucun voisin disponible pour l’instant. Appelez le 112 si ce n’est pas déjà fait.');
         notifyUser(alert.victimId, 'alert:no_responder', { id: alert.id });
       }
       pushAlertUpdates(alert);
@@ -141,7 +155,9 @@ export function createEngine() {
     const exclude = new Set(Object.keys(alert.responders));
     const chosen = rankResponders(alert, users.values(), { radius: wave.radius, exclude }).slice(0, wave.maxNotified);
     for (const { user } of chosen) notifyResponder(alert, user);
-    log(alert, `Vague ${n + 1} : ${chosen.length} volontaire(s) alerté(s) dans un rayon de ${wave.radius >= 1000 ? wave.radius / 1000 + ' km' : wave.radius + ' m'}.`);
+    log(alert, chosen.length
+      ? `${plural(chosen.length, 'voisin prévenu', 'voisins prévenus')} à moins de ${fmtRadius(wave.radius)}.`
+      : `Personne de disponible à moins de ${fmtRadius(wave.radius)}, on élargit.`);
     pushAlertUpdates(alert);
 
     stop(alert.timer);
@@ -166,8 +182,8 @@ export function createEngine() {
       contactsNotified: (victim.contacts ?? []).length,
     };
     alerts.set(alert.id, alert);
-    log(alert, auto ? 'Alerte déclenchée automatiquement (choc détecté).' : 'Alerte SOS déclenchée.');
-    if (alert.contactsNotified) log(alert, `${alert.contactsNotified} proche(s) de confiance prévenu(s) par SMS (simulé).`);
+    log(alert, auto ? 'Choc détecté : alerte lancée automatiquement.' : 'Alerte lancée.');
+    if (alert.contactsNotified) log(alert, `${plural(alert.contactsNotified, 'proche prévenu', 'proches prévenus')} par SMS.`);
     runWave(alert, 0);
     return alert;
   }
@@ -181,13 +197,13 @@ export function createEngine() {
     if (action === 'accept' && r.status === 'notified') {
       r.status = 'accepted';
       u.reliability = updateReliability(u.reliability, 'accepted');
-      log(alert, `${u.name} (${SKILLS[u.skill].label}) arrive — ~${Math.ceil(etaMinutes(distanceMeters(alert, u)))} min.`);
+      log(alert, `${withRole(u)} arrive, ${etaText(Math.ceil(etaMinutes(distanceMeters(alert, u))))}.`);
     } else if (action === 'decline' && r.status === 'notified') {
       r.status = 'declined';
     } else if (action === 'abandon' && r.status === 'accepted') {
       r.status = 'abandoned';
       u.reliability = updateReliability(u.reliability, 'abandoned');
-      log(alert, `${u.name} ne peut finalement pas venir. Recherche d’un autre volontaire…`);
+      log(alert, `${shortName(u)} ne peut finalement pas venir. On cherche quelqu’un d’autre.`);
       if (acceptedCount(alert) < INCIDENT_TYPES[alert.type].needed) {
         if (alert.status === 'covered') alert.status = 'open';
         runWave(alert, Math.min(alert.wave + 1, WAVES.length));
@@ -196,7 +212,7 @@ export function createEngine() {
       r.status = 'arrived';
       u.reliability = updateReliability(u.reliability, 'arrived');
       if (alert.firstArrivalMs == null) alert.firstArrivalMs = Date.now() - alert.createdAt;
-      log(alert, `${u.name} est sur place.`);
+      log(alert, `${shortName(u)} est avec vous.`);
       // Victime simulée (démo) : elle clôture l'alerte un peu après l'arrivée des secours.
       if (users.get(alert.victimId)?.simulated) later(() => { if (ACTIVE.includes(alert.status)) closeAlert(alert, alert.victimId, 'resolved'); }, 20000);
     } else {
@@ -205,7 +221,7 @@ export function createEngine() {
     if (alert.status === 'open' && acceptedCount(alert) >= INCIDENT_TYPES[alert.type].needed) {
       alert.status = 'covered';
       stop(alert.timer);
-      log(alert, 'Nombre d’intervenants suffisant : les autres volontaires sont libérés.');
+      log(alert, 'Assez de voisins arrivent : les autres sont libérés.');
     }
     pushAlertUpdates(alert);
   }
@@ -219,7 +235,7 @@ export function createEngine() {
       const v = users.get(userId);
       v.reliability = updateReliability(v.reliability, 'false_alarm_reporter');
     }
-    log(alert, { resolved: 'Situation prise en charge. Merci aux volontaires !', cancelled: 'Alerte annulée.', false_alarm: 'Fausse alerte signalée.' }[outcome]);
+    log(alert, { resolved: 'Prise en charge. Merci aux voisins !', cancelled: 'Alerte annulée.', false_alarm: 'Alerte lancée par erreur.' }[outcome]);
     pushAlertUpdates(alert);
   }
 
@@ -233,7 +249,7 @@ export function createEngine() {
       if (alert.status !== 'open' || alert.responders[user.id]) continue;
       const radius = WAVES[Math.min(alert.wave, WAVES.length - 1)].radius;
       if (!rankResponders(alert, [user], { radius }).length) continue;
-      log(alert, `${user.name} vient de se rendre disponible à proximité et a été alerté.`);
+      log(alert, `${shortName(user)}, tout juste disponible près de vous, a été prévenu.`);
       notifyResponder(alert, user);
       pushAlertUpdates(alert);
     }
@@ -248,7 +264,8 @@ export function createEngine() {
       const u = makeUser({
         name: `${FIRST_NAMES[i % FIRST_NAMES.length]} (démo)`,
         skill: SIM_SKILLS[Math.floor(Math.random() * SIM_SKILLS.length)],
-        ...randomAround({ lat, lng }, radius),
+        // Les 3 premiers à moins de 450 m : la démo montre vite quelqu'un qui arrive.
+        ...randomAround({ lat, lng }, i < 3 ? Math.min(450, radius) : radius, i < 3 ? 80 : 0),
         available: true,
         alertRadius: [1000, 2000, 5000][Math.floor(Math.random() * 3)],
       });
@@ -275,7 +292,7 @@ export function createEngine() {
   }
 
   function simulateResponder(user, alert) {
-    const willAccept = Math.random() < 0.6;
+    const willAccept = Math.random() < 0.75;
     later(() => {
       const r = alert.responders[user.id];
       if (!r || r.status !== 'notified' || !ACTIVE.includes(alert.status)) return;
@@ -311,12 +328,19 @@ export function createEngine() {
     return Number(r);
   }
 
-  function makeUser({ name, skill = 'citoyen', lat = null, lng = null, available = false, alertRadius, medical = null, contacts = [] }) {
-    if (!name || typeof name !== 'string') throw httpError(400, 'Nom requis');
+  /**
+   * Crée un utilisateur, ou met à jour celui du même compte (une reconnexion ne crée pas de doublon).
+   * `auth` vient du serveur après vérification du jeton, jamais du corps de la requête.
+   */
+  function makeUser({ name, skill = 'citoyen', lat = null, lng = null, available = false, alertRadius, medical = null, contacts = [] }, auth = null) {
+    if (!name || typeof name !== 'string' || !name.trim()) throw httpError(400, 'Prénom requis');
     if (!SKILLS[skill]) throw httpError(400, 'Compétence invalide');
+    if (lat != null && !isCoord(lat, lng)) throw httpError(400, 'Coordonnées invalides');
+    const existing = auth?.uid ? users.get(byAuth.get(auth.uid)) : null;
     const u = {
-      id: newId(), name: name.slice(0, 40), skill, lat, lng, available: !!available, reliability: 1,
-      alertRadius: parseRadius(alertRadius), lastSeen: Date.now(),
+      id: existing?.id ?? newId(), name: name.trim().slice(0, 40), skill, lat, lng, available: !!available,
+      reliability: existing?.reliability ?? 1, alertRadius: parseRadius(alertRadius), lastSeen: Date.now(),
+      authUid: auth?.uid ?? null, authProvider: auth?.provider ?? null,
       medical: medical ? {
         bloodType: String(medical.bloodType ?? '').slice(0, 5), allergies: String(medical.allergies ?? '').slice(0, 200),
         conditions: String(medical.conditions ?? '').slice(0, 200),
@@ -324,7 +348,15 @@ export function createEngine() {
       contacts: Array.isArray(contacts) ? contacts.slice(0, 5).map((c) => String(c).slice(0, 30)) : [],
     };
     users.set(u.id, u);
+    if (u.authUid) byAuth.set(u.authUid, u.id);
     return u;
+  }
+
+  /** Avec connexion obligatoire : on n'agit qu'en son propre nom. */
+  function assertActor(userId, ctx) {
+    if (!ctx.enforce) return;
+    if (!ctx.uid) throw httpError(401, 'Connexion requise');
+    if (getUser(userId).authUid !== ctx.uid) throw httpError(403, 'Action impossible au nom d’un autre utilisateur');
   }
 
   function getUser(id) {
@@ -341,7 +373,8 @@ export function createEngine() {
   // ---------- Routeur (indépendant du transport) ----------
 
   /** Traite une requête d'API. Renvoie { status, data } ou lève une HttpError. */
-  function handle(method, path, body = {}) {
+  function handle(method, path, body = {}, ctx = {}) {
+    body = body && typeof body === 'object' ? body : {};
     let m;
     if (method === 'GET' && path === '/api/meta') {
       return { status: 200, data: { incidentTypes: INCIDENT_TYPES, skills: SKILLS, waves: WAVES, alertRadii: ALERT_RADII, defaultAlertRadius: DEFAULT_ALERT_RADIUS } };
@@ -349,13 +382,15 @@ export function createEngine() {
     if (method === 'GET' && path === '/api/dashboard') return { status: 200, data: dashboardSnapshot() };
 
     if (method === 'POST' && path === '/api/users') {
-      const u = makeUser(body);
+      if (ctx.enforce && !ctx.uid) throw httpError(401, 'Connexion requise');
+      const u = makeUser(body, ctx.uid ? { uid: ctx.uid, provider: ctx.provider } : null);
       offerOpenAlerts(u);
       notifyDashboards();
       return { status: 201, data: publicUser(u) };
     }
     if (method === 'POST' && (m = path.match(/^\/api\/users\/([\w-]+)\/location$/))) {
       const u = getUser(m[1]);
+      assertActor(u.id, ctx);
       if (!isCoord(body.lat, body.lng)) throw httpError(400, 'Coordonnées invalides');
       Object.assign(u, { lat: body.lat, lng: body.lng, lastSeen: Date.now() });
       offerOpenAlerts(u);
@@ -365,6 +400,7 @@ export function createEngine() {
     }
     if (method === 'POST' && (m = path.match(/^\/api\/users\/([\w-]+)\/availability$/))) {
       const u = getUser(m[1]);
+      assertActor(u.id, ctx);
       if (body.available !== undefined) u.available = !!body.available;
       if (body.alertRadius !== undefined) u.alertRadius = parseRadius(body.alertRadius);
       u.lastSeen = Date.now();
@@ -373,18 +409,22 @@ export function createEngine() {
       return { status: 200, data: publicUser(u) };
     }
     if (method === 'POST' && path === '/api/alerts') {
+      assertActor(body.userId, ctx);
       return { status: 201, data: alertForVictim(createAlert(body)) };
     }
     if (method === 'POST' && (m = path.match(/^\/api\/alerts\/([\w-]+)\/respond$/))) {
       const alert = getAlert(m[1]);
+      assertActor(body.userId, ctx);
       respond(alert, body.userId, body.action);
       return { status: 200, data: alertForResponder(alert, body.userId) };
     }
     if (method === 'POST' && (m = path.match(/^\/api\/alerts\/([\w-]+)\/close$/))) {
       const alert = getAlert(m[1]);
+      assertActor(body.userId, ctx);
       closeAlert(alert, body.userId, body.outcome);
       return { status: 200, data: alertForVictim(alert) };
     }
+    if (path.startsWith('/api/demo/') && ctx.enforce) throw httpError(403, 'Simulation désactivée quand la connexion est obligatoire');
     if (method === 'POST' && path === '/api/demo/seed') {
       if (!isCoord(body.lat, body.lng)) throw httpError(400, 'Coordonnées invalides');
       return { status: 201, data: seedResponders(body).map(publicUser) };
@@ -404,5 +444,8 @@ export function createEngine() {
     listeners.clear();
   }
 
-  return { handle, subscribe, dispose };
+  /** Identifiant de compte associé à un utilisateur (null s'il n'existe pas ou n'a pas de compte). */
+  const ownerOf = (userId) => users.get(userId)?.authUid ?? null;
+
+  return { handle, subscribe, dispose, ownerOf };
 }

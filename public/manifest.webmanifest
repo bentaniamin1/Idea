@@ -1,9 +1,24 @@
 {
-  "name": "Sentinelle — alerte entre voisins",
+  "id": "/",
+  "name": "Sentinelle — entraide entre voisins",
   "short_name": "Sentinelle",
-  "start_url": "/",
+  "description": "Un malaise, une chute, un accident : vos voisins les plus proches et les plus qualifiés sont prévenus en quelques secondes, en attendant les secours.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f5f3",
-  "theme_color": "#d7263d",
-  "lang": "fr"
+  "orientation": "portrait",
+  "background_color": "#FBF7F2",
+  "theme_color": "#0E6E73",
+  "categories": ["health", "lifestyle", "social"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Prévenir mes voisins", "short_name": "SOS", "url": "./?action=sos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
 }
