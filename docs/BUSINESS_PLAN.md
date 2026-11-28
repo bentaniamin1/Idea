@@ -73,7 +73,8 @@ SOS, alerte des volontaires proches, devenir volontaire. **C'est le réseau, don
 Proches suivis en temps réel pendant un trajet, détection de choc pour vélo et moto, plusieurs profils familiaux. **3,99 € / mois.** Ce n'est pas le cœur du modèle.
 
 ### Ce qu'on ne fera jamais
-**Vendre les données de localisation.** La confiance, c'est le produit. Ça doit être écrit dans les CGU et dit dans le pitch.
+- **Afficher de la publicité.** Une appli qu'on ouvre pendant une urgence ne doit montrer que l'urgence. C'est aussi un argument de confiance et un « Non » dans la fiche Play Store et App Store.
+- **Vendre les données de localisation.** La confiance, c'est le produit. Ça doit être écrit dans les CGU et dit dans le pitch.
 
 ## 5. Le vrai défi : avoir du monde à proximité (densité)
 
@@ -115,18 +116,37 @@ Une appli d'alerte de proximité est inutile tant qu'il n'y a personne autour. I
 
 Coûts principaux : développement mobile, hébergement HDS, SMS, commerciaux B2B et assurance.
 
-## 9. Financement possible au démarrage
+## 9. Financement
+
+**Choix retenu : des investisseurs, et aucune publicité.** Les revenus viennent ensuite des offres Pro (entreprises, assureurs, collectivités), jamais des données ni de la pub. Pour convaincre des investisseurs, le plus fort reste un pilote payant (voir plus bas) et l'indicateur de densité de la section 5.
+
+Aides et réseaux qui complètent une levée au démarrage :
 
 - **Bpifrance** (Bourse French Tech, prêt d'honneur), **Réseau Entreprendre**, **Initiative France**.
 - Concours d'innovation en santé et sécurité routière, fondations d'assureurs.
 - Incubateurs santé ou « civic tech » régionaux.
 - Pilote payant avec un premier client B2B : **c'est la meilleure preuve pour un investisseur.**
 
-## 10. Le pitch en 30 secondes
+## 10. Pistes étudiées et écartées : les personnes disparues
+
+Idée examinée : la même appli pour les personnes disparues, avec photo, dernière position vue, appel direct de la famille, voire la recherche de criminels pour aider la police ou Interpol.
+
+**Décision : pas comme produit principal, et jamais de recherche de suspects ouverte au public.** Les raisons :
+- **Détournement** : une personne qui fuit des violences est souvent déclarée « disparue » par son agresseur. Publier sa photo et sa position, c'est l'aider à la retrouver.
+- **Erreurs** : une ressemblance sur une photo suffit à accuser un innocent publiquement. Pousser des civils vers un suspect dangereux les met en danger.
+- **Pas de partenaire possible** : police, Interpol et services d'enquête ont leurs propres canaux de signalement et ne s'associent pas à une diffusion publique de positions de suspects.
+- **Pas de modèle économique sain** : on ne fait pas payer des familles en détresse.
+
+**Version future acceptable**, en module « Recherche » :
+- relayer aux personnes proches les **avis officiels** déjà publics (avis jaunes d'Interpol pour les personnes disparues, Alerte Enlèvement) ;
+- un bouton « **Je crois l'avoir vu** » qui transmet photo et position **aux enquêteurs et à la famille, par numéro masqué**, jamais en public ;
+- uniquement avec une association ou une autorité partenaire qui valide chaque cas.
+
+## 11. Le pitch en 30 secondes
 
 > « Quand quelqu'un fait un arrêt cardiaque ou un accident, les secours mettent plus de 10 minutes à arriver. Pourtant, il y a presque toujours quelqu'un capable d'aider à moins de 500 mètres. **Sentinelle** le trouve et l'alerte en quelques secondes : le plus proche, mais surtout le plus compétent. Si la victime ne peut pas appeler, le téléphone détecte le choc tout seul. C'est gratuit pour les citoyens. Les entreprises nous paient pour protéger leurs travailleurs isolés, parce que c'est leur obligation légale et qu'on coûte moins cher qu'un boîtier. »
 
-## 11. Prochaines actions concrètes (cette semaine)
+## 12. Prochaines actions concrètes (cette semaine)
 
 1. **Parler à 10 responsables sécurité (QHSE)** d'entreprises du BTP ou de l'aide à domicile : que paient-ils aujourd'hui pour leurs travailleurs isolés ? Qu'est-ce qui ne leur convient pas ?
 2. **Contacter une antenne locale** de la Croix-Rouge ou de la Protection civile pour un partenariat de volontaires.

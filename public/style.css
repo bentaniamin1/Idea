@@ -297,6 +297,12 @@ legend { padding: 0; margin-bottom: 2px; font-family: var(--font-display); font-
   background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: 64px 64px;
 }
+/* Tuiles OpenStreetMap accordées à la palette : un peu moins saturées et réchauffées en clair, en version nuit en sombre. */
+.map-tiles { filter: saturate(.55) sepia(.12) brightness(1.02) contrast(.95); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map-tiles { filter: invert(1) hue-rotate(180deg) saturate(.45) brightness(.82) contrast(.92); }
+}
+:root[data-theme="dark"] .map-tiles { filter: invert(1) hue-rotate(180deg) saturate(.45) brightness(.82) contrast(.92); }
 .leaflet-popup-content-wrapper { background: var(--paper); color: var(--ink); border-radius: 12px; box-shadow: var(--shadow); }
 .leaflet-popup-content { margin: 8px 12px; font-size: 13px; font-weight: 500; }
 .leaflet-popup-tip { background: var(--paper); }

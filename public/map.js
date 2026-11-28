@@ -1,6 +1,6 @@
 // Couche carte basée sur Leaflet (embarqué dans vendor/leaflet, aucun CDN nécessaire),
 // partagée par l'application et la vue entreprise.
-// Fond de carte : tuiles CARTO (OpenStreetMap), clair ou sombre selon le thème. Réglable dans config.js.
+// Fond de carte : tuiles OpenStreetMap, adoucies en clair et en version nuit en sombre. Réglable dans config.js.
 // Si les tuiles ne chargent pas (hors ligne), un quadrillage reste visible sous les marqueurs.
 
 import { MAP_TILES } from './config.js';
@@ -21,7 +21,7 @@ export function createMap(container, { lat, lng, zoom = 15, controls = false } =
     return null;
   }
 
-  const map = L.map(container, { zoomControl: controls, attributionControl: true, zoomSnap: 0.25 })
+  const map = L.map(container, { zoomControl: controls, attributionControl: true, zoomSnap: 1, maxZoom: MAP_TILES.maxZoom ?? 19 })
     .setView([lat, lng], zoom);
   map.attributionControl.setPrefix(false);
 
@@ -31,7 +31,10 @@ export function createMap(container, { lat, lng, zoom = 15, controls = false } =
     const url = prefersDark() ? MAP_TILES.dark : MAP_TILES.light;
     if (tiles?._url === url) return;
     tiles?.remove();
-    tiles = L.tileLayer(url, { maxZoom: 20, subdomains: MAP_TILES.subdomains ?? 'abc', attribution: MAP_TILES.attribution }).addTo(map);
+    tiles = L.tileLayer(url, {
+      maxZoom: MAP_TILES.maxZoom ?? 19, subdomains: MAP_TILES.subdomains || 'abc', attribution: MAP_TILES.attribution,
+      className: MAP_TILES.filter ? 'map-tiles' : '',
+    }).addTo(map);
   };
   setTiles();
   window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', setTiles);

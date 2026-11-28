@@ -24,15 +24,21 @@ export const FIREBASE_CONFIG = null;
 export const API_BASE = '';
 
 /**
- * Fond de carte (tuiles raster pour Leaflet). Par défaut : CARTO « Voyager » (clair) et « Dark Matter » (sombre),
- * données OpenStreetMap. Gratuit pour démarrer ; pour un usage commercial à grande échelle, prenez une offre
- * auprès de CARTO, MapTiler ou Stadia Maps et remplacez les adresses ci-dessous (avec votre clé si besoin).
+ * Fond de carte (tuiles raster pour Leaflet).
+ * Par défaut : tuiles OpenStreetMap officielles, gratuites et sans clé. Elles sont adoucies en clair et
+ * passées en version nuit en sombre par un filtre (voir .map-tiles dans style.css).
+ * Leur politique d'usage interdit un trafic important : avant le lancement public, prenez une offre
+ * MapTiler, Stadia Maps ou CARTO (toutes demandent une clé) et remplacez `light` / `dark` ci-dessous.
+ * Exemple MapTiler : 'https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=VOTRE_CLE'
+ * Mettre `filter: false` pour un fournisseur qui a déjà ses propres styles clair et sombre.
  */
 export const MAP_TILES = {
-  light: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-  dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-  subdomains: 'abcd',
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>',
+  light: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  dark: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  subdomains: '',
+  maxZoom: 19,
+  filter: true,
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>',
 };
 
 /** Fournisseurs proposés à l'écran de connexion, dans cet ordre. */
