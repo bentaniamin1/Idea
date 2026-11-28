@@ -1,0 +1,12 @@
+{
+  "name": "sentinelle",
+  "version": "0.1.0",
+  "description": "Alerte les personnes les plus proches (et les plus qualifiées) en cas d'accident ou d'urgence.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentinelle Pro</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="dash">
+    <aside>
+      <h1 class="brand">Sentinelle <span style="color:var(--text)">Pro</span></h1>
+      <p class="hint">Supervision temps réel — entreprises, collectivités, organisateurs d’événements.</p>
+      <div class="kpis">
+        <div class="kpi"><b id="k-resp">0</b><span>volontaires disponibles</span></div>
+        <div class="kpi"><b id="k-active">0</b><span>alertes actives</span></div>
+        <div class="kpi"><b id="k-total">0</b><span>alertes au total</span></div>
+        <div class="kpi"><b id="k-arrival">—</b><span>délai moyen 1ᵉʳ arrivé</span></div>
+      </div>
+      <h2 style="font-size:16px">Alertes</h2>
+      <div id="alerts"><p class="hint">Aucune alerte.</p></div>
+    </aside>
+    <div id="map"></div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const LABEL = { open: 'Recherche', covered: 'Couverte', resolved: 'Résolue', cancelled: 'Annulée', false_alarm: 'Fausse alerte' };
+    const map = L.map('map').setView([48.8566, 2.3522], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    const layer = L.layerGroup().addTo(map);
+    const icon = (cls) => L.divIcon({ className: '', html: `<div class="marker ${cls}"></div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+    let centered = false;
+
+    function render({ stats, users, alerts }) {
+      document.getElementById('k-resp').textContent = stats.responders;
+      document.getElementById('k-active').textContent = stats.activeAlerts;
+      document.getElementById('k-total').textContent = stats.totalAlerts;
+      document.getElementById('k-arrival').textContent = stats.avgFirstArrivalSec == null ? '—'
+        : stats.avgFirstArrivalSec >= 60 ? `${Math.floor(stats.avgFirstArrivalSec / 60)} min ${stats.avgFirstArrivalSec % 60} s` : `${stats.avgFirstArrivalSec} s`;
+      document.getElementById('alerts').innerHTML = alerts.length ? alerts.map((a) => `
+        <div class="alert-row">
+          <div class="row-between"><strong>${esc(a.typeLabel)}</strong><span class="status ${a.status}">${LABEL[a.status]}</span></div>
+          <div class="hint">${new Date(a.createdAt).toLocaleTimeString('fr-FR')} · ${a.notifiedCount} alerté(s) · ${a.helpers.length} en route/sur place</div>
+          <div class="hint">${esc(a.timeline.at(-1)?.text)}</div>
+        </div>`).join('') : '<p class="hint">Aucune alerte.</p>';
+
+      layer.clearLayers();
+      const helperIds = new Set(alerts.flatMap((a) => ['open', 'covered'].includes(a.status) ? a.helpers.map((h) => h.id) : []));
+      for (const u of users) {
+        if (u.lat == null) continue;
+        L.marker([u.lat, u.lng], { icon: icon(helperIds.has(u.id) ? 'helper' : 'idle') }).addTo(layer)
+          .bindTooltip(`${esc(u.name)} · ${esc(u.skillLabel)} · fiabilité ${u.reliability}`);
+      }
+      for (const a of alerts.filter((x) => ['open', 'covered'].includes(x.status))) {
+        L.marker([a.lat, a.lng], { icon: icon('alert') }).addTo(layer).bindTooltip(esc(a.typeLabel));
+      }
+      const first = alerts[0] ?? users.find((u) => u.lat != null);
+      if (!centered && first) { map.setView([first.lat, first.lng], 14); centered = true; }
+    }
+
+    new EventSource('/api/events?userId=dashboard').addEventListener('snapshot', (e) => render(JSON.parse(e.data)));
+  </script>
+</body>
+</html>

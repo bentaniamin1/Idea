@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#d7263d">
+  <title>Sentinelle</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Inscription -->
+  <section id="onboarding" class="screen">
+    <div class="card onboarding-card">
+      <h1 class="brand">Sentinelle</h1>
+      <p class="tagline">Les gens les plus proches de vous, alertés en quelques secondes.</p>
+      <form id="profile-form">
+        <label>Prénom <input name="name" required maxlength="40" autocomplete="given-name"></label>
+        <label>Formation aux premiers secours
+          <select name="skill" id="skill-select"></select>
+        </label>
+        <details>
+          <summary>Fiche médicale (facultatif)</summary>
+          <p class="hint">Visible uniquement par les volontaires qui acceptent de vous aider.</p>
+          <label>Groupe sanguin <input name="bloodType" maxlength="5" placeholder="O+"></label>
+          <label>Allergies <input name="allergies" maxlength="200" placeholder="Pénicilline…"></label>
+          <label>Antécédents / traitements <input name="conditions" maxlength="200" placeholder="Diabète, épilepsie…"></label>
+        </details>
+        <label>Proches à prévenir (numéros séparés par des virgules)
+          <input name="contacts" placeholder="06 12 34 56 78" inputmode="tel">
+        </label>
+        <label class="row"><input type="checkbox" name="available" checked> Je veux être alerté quand quelqu’un a besoin d’aide près de moi</label>
+        <button class="btn primary" type="submit">Commencer</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Application -->
+  <section id="app" class="screen hidden">
+    <div id="map"></div>
+    <a class="call-112" href="tel:112" title="Appeler les secours">112</a>
+    <div id="status-pill" class="pill">Localisation…</div>
+
+    <div class="sheet">
+      <nav class="tabs">
+        <button class="tab active" data-tab="sos">Demander de l’aide</button>
+        <button class="tab" data-tab="volunteer">Volontaire <span id="badge" class="badge hidden">0</span></button>
+      </nav>
+
+      <!-- Onglet SOS -->
+      <div class="tab-panel" id="tab-sos">
+        <div id="sos-idle">
+          <div class="chips" id="type-chips"></div>
+          <input id="note" class="note" maxlength="280" placeholder="Précision (facultatif) : 2 voitures, personne inconsciente…">
+          <button id="sos-btn" class="sos-btn">SOS</button>
+          <p class="hint center">Les volontaires proches et vos proches sont alertés. Appelez aussi le <strong>112</strong>.</p>
+          <div class="row-between">
+            <label class="row"><input type="checkbox" id="crash-toggle"> Détection de choc (voiture, moto, vélo)</label>
+            <button class="btn ghost small" id="crash-test">Tester</button>
+          </div>
+        </div>
+        <div id="sos-active" class="hidden">
+          <div class="alert-head">
+            <span class="dot pulse"></span>
+            <div>
+              <strong id="active-title">Alerte en cours</strong>
+              <div class="hint" id="active-sub"></div>
+            </div>
+          </div>
+          <ul id="helpers" class="helpers"></ul>
+          <ol id="timeline" class="timeline"></ol>
+          <div class="actions">
+            <button class="btn primary" data-close="resolved">C’est pris en charge</button>
+            <button class="btn ghost" data-close="cancelled">Annuler</button>
+            <button class="btn ghost" data-close="false_alarm">Fausse alerte</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Onglet volontaire -->
+      <div class="tab-panel hidden" id="tab-volunteer">
+        <label class="row switch-row"><input type="checkbox" id="available-toggle"> <span>Disponible pour aider</span></label>
+        <div id="incoming" class="incoming"><p class="hint">Aucune alerte pour l’instant. Vous serez prévenu si quelqu’un a besoin d’aide près de vous.</p></div>
+      </div>
+
+      <div class="demo-bar">
+        <span class="hint">Démo :</span>
+        <button class="btn ghost small" id="seed-btn">+ 8 volontaires simulés</button>
+        <button class="btn ghost small" id="move-btn">Placer ma position</button>
+        <a class="btn ghost small" href="/dashboard.html" target="_blank">Tableau de bord Pro</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Compte à rebours (SOS ou choc détecté) -->
+  <div id="countdown" class="modal hidden" role="alertdialog" aria-live="assertive">
+    <div class="card center">
+      <h2 id="countdown-title">Envoi de l’alerte</h2>
+      <div id="countdown-num" class="countdown-num">5</div>
+      <p id="countdown-text" class="hint">Les volontaires à proximité vont être alertés.</p>
+      <button id="countdown-cancel" class="btn primary">Annuler, je vais bien</button>
+      <button id="countdown-now" class="btn ghost">Envoyer maintenant</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

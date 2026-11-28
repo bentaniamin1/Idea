@@ -1,0 +1,9 @@
+{
+  "name": "Sentinelle — alerte entre voisins",
+  "short_name": "Sentinelle",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f5f3",
+  "theme_color": "#d7263d",
+  "lang": "fr"
+}
