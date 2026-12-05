@@ -80,10 +80,33 @@ h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0}
 .port.out{right:-8px;cursor:crosshair}
 .port.out::after{content:"";position:absolute;inset:-12px}
 .node:hover .port.out{background:var(--c)}
-.ctrl{position:absolute;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ctrl{position:absolute;left:14px;top:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .ctrl .btn{background:var(--panel)}
 #zl{min-width:52px;text-align:center;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.hint{position:absolute;right:14px;bottom:14px;max-width:270px;font-size:13px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;pointer-events:none}
+.hint{position:absolute;right:14px;top:14px;max-width:270px;font-size:13px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;pointer-events:none}
+.cmp{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,calc(100% - 28px));display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;background:var(--panel);border:1px solid var(--dusk);border-radius:16px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.cmp select{height:44px;max-width:210px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:14px;font-weight:500}
+.cmp textarea{flex:1 1 240px;min-height:44px;max-height:160px;resize:none;border:0;background:transparent;padding:11px 8px;font-size:16px;line-height:1.4}
+.cmp textarea:focus-visible{outline:none}
+.cmp:focus-within{border-color:var(--rose)}
+.cmp .btn{height:44px}
+.tabs{display:flex;gap:4px;margin:-4px 0 14px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;min-height:42px;padding:0 12px;cursor:pointer;color:var(--mute);font-weight:500;font-size:14px}
+.tabs button.on{color:var(--ink);border-color:var(--rose)}
+.thread{display:grid;gap:12px}
+.msg{border-radius:14px;padding:10px 14px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{background:var(--card);border:1px solid var(--line);margin-left:28px}
+.msg.ai{background:color-mix(in srgb,var(--c,var(--lilac)) 9%,transparent);border:1px solid color-mix(in srgb,var(--c,var(--lilac)) 30%,var(--line))}
+.msg .who{display:block;font-size:13px;color:var(--mute);font-weight:600;margin-bottom:2px;white-space:normal}
+.msg .err{display:block;color:var(--warn);font-size:13px;margin-top:6px;white-space:normal}
+.msg ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mute);white-space:normal}
+.msg .row{margin-top:8px}
+.think{color:var(--mute);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+@media(prefers-reduced-motion:reduce){.think{animation:none}}
+.sugg{display:grid;gap:6px;margin-top:10px}
+.sugg button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14px;min-height:44px}
+.sugg button:hover{border-color:var(--dusk)}
 .libbtn{display:none}
 .insp{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:18px}
 .ih{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
@@ -119,7 +142,7 @@ pre{margin:0;padding:12px;max-height:280px;overflow:auto;font:13px/1.5 ui-monosp
 .todo,.keys{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
 .todo button{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--dusk);text-underline-offset:3px;cursor:pointer;font-weight:500}
 kbd{font:12.5px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--card)}
-.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;pointer-events:none;display:flex;gap:12px;align-items:center;background:var(--ink);color:#1a0f1f;border-radius:12px;padding:8px 8px 8px 16px;font-size:14px;font-weight:500;transition:.2s;z-index:30;max-width:calc(100vw - 32px)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,30px);opacity:0;pointer-events:none;display:flex;gap:12px;align-items:center;background:var(--ink);color:#1a0f1f;border-radius:12px;padding:8px 8px 8px 16px;font-size:14px;font-weight:500;transition:.2s;z-index:30;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast .btn{background:#1a0f1f;color:var(--ink);border-color:#1a0f1f}
 .modal{position:fixed;inset:0;background:rgba(10,4,14,.7);display:grid;place-items:center;padding:16px;z-index:20}
@@ -144,6 +167,7 @@ body{overflow:auto;height:auto;min-height:100%}
 .side{order:3;position:static;width:auto;transform:none;box-shadow:none;border-right:0;border-top:1px solid var(--line)}
 #list{overflow:visible}
 .libbtn,.hint{display:none}
+.cmp select{max-width:100%;flex:1 1 100%}
 .brand small{display:none}
 }
 </style>
@@ -176,9 +200,9 @@ body{overflow:auto;height:auto;min-height:100%}
       <button class="btn sm" data-act="zout" aria-label="Dézoomer">−</button><span id="zl">100 %</span><button class="btn sm" data-act="zin" aria-label="Zoomer">+</button>
       <button class="btn sm" data-act="fit">Ajuster</button><button class="btn sm" data-act="layout">Ranger</button>
     </div>
-    <div class="hint">Tire le point à droite d’un agent jusqu’à un skill ou un connecteur pour les relier.</div>
+    <form class="cmp" id="cmp"><select id="tg" aria-label="À qui parler"></select><textarea id="pin" rows="1" placeholder="Demande à Agent OS : crée un agent qui…" aria-label="Prompt"></textarea><button class="btn pri" id="sendBtn" type="submit">Envoyer</button></form>
   </main>
-  <aside class="insp" id="insp" aria-label="Détails"></aside>
+  <aside class="insp" id="insp" aria-label="Détails"><div class="tabs"><button data-tab="details" class="on">Détails</button><button data-tab="prompt">Conversation</button></div><div id="ip"></div></aside>
 </div>
 <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mt">
   <div class="ih"><h2 id="mt" style="width:auto">Exporter</h2><button class="btn sm" data-act="close">Fermer</button></div>
@@ -235,7 +259,7 @@ let dirty=false;
 try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(d&&d.state&&d.base===(S.savedAt||null)){S=d.state;dirty=true}}catch(e){}
 let V=S.view&&isFinite(S.view.k)?{...S.view}:null;
 let sel=null,q='',kf='all',undoStack=[],editing=false,art=null,dl=null,act=null;
-const stage=$('#stage'),world=$('#world'),nodesEl=$('#nodes'),wires=$('#wires'),insp=$('#insp'),list=$('#list'),app=$('#app');
+const stage=$('#stage'),world=$('#world'),nodesEl=$('#nodes'),wires=$('#wires'),insp=$('#insp'),ip=$('#ip'),list=$('#list'),app=$('#app');
 const byId=id=>S.nodes.find(n=>n.id===id);
 const lk=l=>l.from+'>'+l.to;
 const outs=(id,k)=>S.links.filter(l=>l.from===id).map(l=>byId(l.to)).filter(n=>n&&(!k||n.kind===k));
@@ -278,7 +302,7 @@ function fit(){
 function zoomAt(f,cx,cy){const k=Math.max(.25,Math.min(2,V.k*f));const r=stage.getBoundingClientRect();const px=cx-r.left,py=cy-r.top;V={k,x:px-(px-V.x)*k/V.k,y:py-(py-V.y)*k/V.k};applyView()}
 const toWorld=(cx,cy)=>{const r=stage.getBoundingClientRect();return{x:(cx-r.left-V.x)/V.k,y:(cy-r.top-V.y)/V.k}};
 
-function render(){renderNodes();renderWires();renderSide();renderInsp()}
+function render(){renderNodes();renderWires();renderSide();renderInsp();updCmp()}
 function renderNodes(){
   const sid=sel?.type==='node'?sel.id:null;
   const near=new Set(sid?S.links.filter(l=>l.from===sid||l.to===sid).flatMap(l=>[l.from,l.to]):[]);
@@ -326,22 +350,24 @@ function renderSide(){
 const opts=(m,v)=>Object.entries(m).map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('');
 const chip=(m,key)=>`<span class="chip ${m.kind}"><button class="cn" data-go="${esc(m.id)}">${esc(m.name)}</button><button class="cx" data-act="unlink" data-k="${esc(key)}" aria-label="Retirer ${esc(m.name)}">×</button></span>`;
 function renderInsp(){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  if(tab==='prompt')return renderThread();
   if(sel?.type==='node'&&byId(sel.id))return inspNode(byId(sel.id));
   if(sel?.type==='link'&&S.links.some(l=>lk(l)===sel.key)){
     const [f,t]=sel.key.split('>'),a=byId(f),b=byId(t);
-    insp.innerHTML=`<div class="ih"><span class="kind link">Lien</span><h2>${esc(a.name)} → ${esc(b.name)}</h2></div><p class="note">${esc(a.name)} peut utiliser ${b.kind==='skill'?'le skill':b.kind==='tool'?'le connecteur':'l’agent'} ${esc(b.name)}.</p><div class="row" style="margin-top:14px"><button class="btn" data-go="${esc(a.id)}">Voir l’agent</button><button class="btn danger" data-act="unlink" data-k="${esc(sel.key)}">Supprimer le lien</button></div>`;
+    ip.innerHTML=`<div class="ih"><span class="kind link">Lien</span><h2>${esc(a.name)} → ${esc(b.name)}</h2></div><p class="note">${esc(a.name)} peut utiliser ${b.kind==='skill'?'le skill':b.kind==='tool'?'le connecteur':'l’agent'} ${esc(b.name)}.</p><div class="row" style="margin-top:14px"><button class="btn" data-go="${esc(a.id)}">Voir l’agent</button><button class="btn danger" data-act="unlink" data-k="${esc(sel.key)}">Supprimer le lien</button></div>`;
     return;
   }
   sel=null;
   const ag=S.nodes.filter(n=>n.kind==='agent'),unused=S.nodes.filter(n=>n.kind!=='agent'&&!users(n.id).length),lonely=ag.filter(a=>!outs(a.id).length);
   const todo=[...lonely.map(n=>`<li><button data-go="${esc(n.id)}">${esc(n.name)}</button> n’a aucun skill</li>`),...unused.map(n=>`<li><button data-go="${esc(n.id)}">${esc(n.name)}</button> n’est relié à aucun agent</li>`)];
-  insp.innerHTML=`<h2 class="ot">Vue d’ensemble</h2><div class="stats">${[[ag.length,'agents'],[S.nodes.filter(n=>n.kind==='skill').length,'skills'],[S.nodes.filter(n=>n.kind==='tool').length,'connecteurs'],[S.links.length,'liens']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+  ip.innerHTML=`<h2 class="ot">Vue d’ensemble</h2><div class="stats">${[[ag.length,'agents'],[S.nodes.filter(n=>n.kind==='skill').length,'skills'],[S.nodes.filter(n=>n.kind==='tool').length,'connecteurs'],[S.links.length,'liens']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
   <h3>À regarder</h3>${todo.length?`<ul class="todo">${todo.join('')}</ul>`:'<p class="note">Tout est relié, rien d’orphelin.</p>'}
   <h3>Gestes</h3><ul class="keys"><li>Glisser le fond pour se déplacer, molette pour zoomer</li><li>Tirer le point à droite d’un agent vers un skill pour les relier</li><li>Cliquer un lien pour le sélectionner</li><li><kbd>Suppr</kbd> efface, <kbd>Ctrl Z</kbd> annule, <kbd>Ctrl S</kbd> enregistre</li></ul>`;
 }
 function inspNode(n){
   const isA=n.kind==='agent';
-  let h=`<div class="ih"><span class="kind ${n.kind}">${KL[n.kind]}</span><div class="row"><button class="btn sm" data-act="dup">Dupliquer</button><button class="btn sm danger" data-act="del">Supprimer</button></div></div>
+  let h=`<div class="ih"><span class="kind ${n.kind}">${KL[n.kind]}</span><div class="row">${isA?'<button class="btn sm pri" data-act="talk">Prompter</button>':''}<button class="btn sm" data-act="dup">Dupliquer</button><button class="btn sm danger" data-act="del">Supprimer</button></div></div>
   <label class="f"><span>Nom</span><input id="f-name" data-f="name" value="${esc(n.name)}" autocomplete="off"></label>
   <label class="f"><span>${isA?'Rôle (description)':n.kind==='skill'?'Quand l’utiliser (description)':'Usage'}</span><textarea id="f-desc" data-f="desc" rows="3">${esc(n.desc)}</textarea></label>`;
   if(isA)h+=`<div class="two"><label class="f"><span>Modèle</span><select id="f-model" data-f="model">${opts(ML,n.model||'inherit')}</select></label><label class="f"><span>Statut</span><select id="f-status" data-f="status">${opts(SL,n.status||'actif')}</select></label></div>
@@ -355,7 +381,7 @@ function inspNode(n){
     h+=`<h3>Utilisé par</h3><div class="chips">${S.links.filter(l=>l.to===n.id).map(l=>{const m=byId(l.from);return m?chip(m,lk(l)):''}).join('')||'<p class="note">Aucun agent. Tire le point d’un agent jusqu’ici.</p>'}</div>`;
   }
   if(n.kind!=='tool')h+=`<div class="file"><div class="fh"><code id="fpath"></code><button class="btn sm" data-act="copy">Copier</button></div><pre id="fprev"></pre></div>`;
-  insp.innerHTML=h;updPrev(n);
+  ip.innerHTML=h;updPrev(n);
 }
 function updPrev(n){const p=$('#fprev');if(!p)return;const f=fileFor(n);$('#fpath').textContent=f.path;p.textContent=f.text}
 function fileFor(n){
@@ -393,9 +419,122 @@ function zip(files){
   e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
   return new Blob([...parts,...cent,e],{type:'application/zip'});
 }
-window.__agentos={zip,packFiles,script};
+window.__agentos={zip,packFiles,script,setSample:f=>{smp=f;updCmp()},state:()=>S};
 
-function select(s){sel=s;renderNodes();renderWires();renderSide();renderInsp()}
+
+/* ---------- Prompt ---------- */
+let tab='details',target='os',busy=false,ctl=null,smp=null,threads={};
+const pin=$('#pin'),tg=$('#tg');
+try{threads=JSON.parse(localStorage.getItem('agentos-threads')||'{}')||{}}catch(e){}
+const keepThreads=()=>{try{for(const k in threads)threads[k]=threads[k].slice(-40);localStorage.setItem('agentos-threads',JSON.stringify(threads))}catch(e){}};
+const thread=k=>(threads[k]=threads[k]||[]);
+const TIER={opus:'complex',sonnet:'default',haiku:'quick'};
+const ERR={not_granted:'Tu n’as pas autorisé cette page à utiliser Claude.',sampling_disabled:'Claude n’est pas disponible pour ce compte.',rate_limited:'Trop de demandes ou limite d’usage atteinte, réessaie plus tard.',session_expired:'Session expirée, reconnecte-toi.',refused:'Claude a refusé cette demande.',empty_completion:'Réponse vide, reformule.',invalid_json:'Réponse illisible, réessaie.',prompt_too_large:'Demande trop longue.',cancelled:'Arrêté.'};
+function updCmp(){
+  if(target!=='os'&&byId(target)?.kind!=='agent')target='os';
+  tg.innerHTML=`<option value="os">Agent OS</option>`+S.nodes.filter(n=>n.kind==='agent').sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(n=>`<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
+  tg.value=target;
+  pin.placeholder=!smp?'Ouvre la page sur claude.ai pour prompter':target==='os'?'Demande à Agent OS : crée un agent qui…':`Écris à ${byId(target).name}…`;
+  const b=$('#sendBtn');b.textContent=busy?'Stop':'Envoyer';b.classList.toggle('pri',!busy);
+}
+function osState(){
+  return JSON.stringify({nodes:S.nodes.map(n=>({id:n.id,kind:n.kind,name:n.name,desc:one(n.desc).slice(0,220),...(n.kind==='agent'?{model:n.model||'inherit',status:n.status||'actif',tools:n.tools||''}:{})})),links:S.links.map(l=>[l.from,l.to])});
+}
+function osPrompt(th){
+  const hist=th.filter(m=>!m.pending&&m.content).slice(-9,-1).map(m=>(m.role==='user'?'Utilisateur : ':'Agent OS : ')+m.content.slice(0,600)).join('\n');
+  return `Tu es le noyau d'Agent OS, l'application où l'utilisateur organise ses agents Claude Code, ses skills et ses connecteurs (Gmail, Drive…) sous forme de diagramme. Tu réponds à ses demandes et tu modifies le diagramme pour lui. Écris en français.
+
+État actuel du diagramme (JSON, links = [agent, cible]) :
+${osState()}
+${hist?`\nÉchanges précédents :\n${hist}\n`:''}
+Demande de l'utilisateur :
+${th[th.length-2].content}
+
+Réponds uniquement avec un objet JSON de la forme {"reply": string, "ops": array}.
+- reply : 1 à 4 phrases claires qui disent ce que tu as fait, ou qui répondent à la question.
+- ops : les changements à appliquer, dans l'ordre (tableau vide pour une simple question). Opérations :
+  {"op":"create","ref":"n1","kind":"agent"|"skill"|"tool","name":string,"desc":string,"body":string,"model":"opus"|"sonnet"|"haiku"|"inherit","tools":string}
+     model et tools seulement pour un agent (tools = outils Claude Code séparés par des virgules, ex. "Read, Grep, WebSearch"). Un skill a un nom en kebab-case ; son body est le contenu d'un SKILL.md (titre, étapes). Le body d'un agent est son prompt système complet et concret, à la 2e personne.
+  {"op":"update","id":string, puis les champs à changer parmi name, desc, body, model, status ("actif"|"brouillon"|"pause"), tools}
+  {"op":"delete","id":string}
+  {"op":"link","from":id ou ref d'un agent,"to":id ou ref d'un skill, connecteur ou agent}
+  {"op":"unlink","from":string,"to":string}
+Règles : un lien part toujours d'un agent. Réutilise les id existants plutôt que de créer des doublons. Ne supprime rien sans demande explicite. Quand tu crées un agent, relie-le aux skills et connecteurs utiles.`;
+}
+function agentRules(a){
+  const sk=outs(a.id,'skill'),tl=outs(a.id,'tool'),ag=outs(a.id,'agent');
+  return `Tu es l'agent « ${a.name} » d'Amin, défini dans son Agent OS. Reste dans ce rôle pour toute la conversation.
+
+Ton rôle : ${one(a.desc)||'non précisé'}
+
+Tes instructions (prompt système) :
+${(a.body||'').trim()||'aucune'}
+${sk.length?`\nTes skills (méthodes à suivre quand elles s'appliquent) :\n${sk.map(m=>`### ${m.name}\n${one(m.desc)}\n${(m.body||'').trim().slice(0,4000)}`).join('\n\n')}\n`:''}${tl.length?`\nConnecteurs prévus pour toi : ${tl.map(m=>m.name).join(', ')}. Ici tu n'y as pas accès : quand une étape en a besoin, dis précisément ce que tu y ferais, sans inventer de résultat.\n`:''}${ag.length?`\nTu peux déléguer à : ${ag.map(m=>m.name).join(', ')}.\n`:''}
+Réponds en français sauf si on te demande une autre langue. Sois concret et direct.`;
+}
+function placeFor(kind){
+  const x={agent:0,skill:400,tool:-380}[kind];const col=S.nodes.filter(n=>n.kind===kind);
+  return{x,y:col.length?Math.max(...col.map(n=>+n.y||0))+150:0};
+}
+function applyOps(ops){
+  const done=[],refs={},rid=v=>refs[v]||v;
+  const F=['name','desc','body','model','status','tools'];
+  mutate(()=>{for(const o of ops){if(!o||typeof o!=='object')continue;
+    if(o.op==='create'&&KL[o.kind]){
+      const n={id:uid(o.kind),kind:o.kind,name:String(o.name||'Sans nom').slice(0,80),desc:String(o.desc||''),body:String(o.body||''),...placeFor(o.kind)};
+      if(n.kind==='agent')Object.assign(n,{model:ML[o.model]?o.model:'sonnet',status:'actif',tools:String(o.tools||'')});
+      if(n.kind==='skill')n.name=slug(n.name);
+      S.nodes.push(n);if(o.ref)refs[o.ref]=n.id;done.push(`Créé : ${KL[n.kind].toLowerCase()} ${n.name}`);
+    }else if(o.op==='update'){const n=byId(rid(o.id));if(!n)continue;const ch=F.filter(f=>o[f]!=null&&(f!=='model'||n.kind==='agent'&&ML[o[f]])&&(f!=='status'||SL[o[f]]));ch.forEach(f=>n[f]=String(o[f]));if(ch.length)done.push(`Modifié : ${n.name}`)}
+    else if(o.op==='delete'){const n=byId(rid(o.id));if(!n)continue;S.nodes=S.nodes.filter(m=>m!==n);S.links=S.links.filter(l=>l.from!==n.id&&l.to!==n.id);done.push(`Supprimé : ${n.name}`)}
+    else if(o.op==='link'){let A=byId(rid(o.from)),B=byId(rid(o.to));if(!A||!B||A===B)continue;if(A.kind!=='agent'&&B.kind==='agent')[A,B]=[B,A];if(A.kind!=='agent'||S.links.some(l=>l.from===A.id&&l.to===B.id))continue;S.links.push({from:A.id,to:B.id});done.push(`Relié : ${A.name} → ${B.name}`)}
+    else if(o.op==='unlink'){const a=rid(o.from),b=rid(o.to),before=S.links.length;S.links=S.links.filter(l=>!((l.from===a&&l.to===b)||(l.from===b&&l.to===a)));if(S.links.length<before)done.push(`Lien retiré : ${byId(a)?.name||a} → ${byId(b)?.name||b}`)}
+  }});
+  if(!done.length)undoStack.pop();
+  if(sel?.type==='node'&&!byId(sel.id))sel=null;
+  return done;
+}
+function renderThread(){
+  const th=thread(target),a=byId(target),who=a?a.name:'Agent OS',c=a?'var(--rose)':'var(--lilac)';
+  const sug=a?['Présente-toi : que sais-tu faire et avec quels skills ?','Fais ta tâche principale pour aujourd’hui, étape par étape.','Qu’est-ce qui manque dans tes instructions pour mieux travailler ?']
+    :['Crée un agent qui prépare mes entretiens techniques DevOps et relie-le aux bons skills.','Quels skills ne servent à aucun agent, et à qui les confier ?','Améliore les instructions du Chasseur de missions.'];
+  ip.innerHTML=`<div class="ih"><h2 style="width:auto">${esc(who)}</h2>${th.length?'<button class="btn sm" data-act="clear">Effacer</button>':''}</div>
+  <p class="note" style="margin:-4px 0 12px">${a?`Parle à cet agent : il suit son prompt et ses ${plural(outs(a.id,'skill').length,'skill')} (modèle ${esc(ML[a.model]||ML.inherit).toLowerCase()}).`:'Demande en langage courant : Agent OS crée, modifie et relie tes agents et skills. Chaque changement s’annule.'}</p>
+  <div class="thread" style="--c:${c}">${th.map((m,i)=>`<div class="msg ${m.role==='user'?'user':'ai'}"><span class="who">${m.role==='user'?'Toi':esc(who)}</span><span class="mt${m.pending&&!m.content?' think':''}">${m.pending&&!m.content?'Réflexion…':esc(m.content)}</span>${m.ops?.length?`<ul>${m.ops.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${m.err?`<span class="err">${esc(m.err)}</span>`:''}${m.role!=='user'&&!m.pending&&m.content?`<div class="row">${m.ops?.length&&i===th.length-1&&m.undoable?'<button class="btn sm" data-act="undo">Annuler ces changements</button>':''}<button class="btn sm" data-act="copymsg">Copier</button></div>`:''}</div>`).join('')}</div>
+  ${th.length?'':`<div class="sugg">${sug.map(t=>`<button data-act="sugg">${esc(t)}</button>`).join('')}</div>`}`;
+  const last=ip.querySelector('.msg:last-child');if(last&&th.length)last.scrollIntoView({block:'nearest'});
+}
+async function send(){
+  const text=pin.value.trim();if(!text||busy)return;
+  if(!smp){toast('Le prompt marche dans la page ouverte sur claude.ai');return}
+  const key=target,th=thread(key),a=byId(key);
+  th.push({role:'user',content:text});const pend={role:'assistant',content:'',pending:true};th.push(pend);
+  pin.value='';autoGrow();tab='prompt';busy=true;ctl=new AbortController();renderInsp();updCmp();
+  const live=()=>{if(target!==key||tab!=='prompt')return;const el=ip.querySelector('.msg:last-child .mt');if(el){el.classList.remove('think');el.textContent=pend.content;el.scrollIntoView({block:'nearest'})}};
+  try{
+    if(key==='os'){
+      const r=await smp.json(osPrompt(th),{signal:ctl.signal,cache:false});
+      pend.content=String(r?.reply||'C’est fait.');
+      const ops=Array.isArray(r?.ops)?r.ops:[];
+      if(ops.length){pend.ops=applyOps(ops);pend.undoable=pend.ops.length>0;if(pend.ops.length)toast(plural(pend.ops.length,'changement')+' appliqué'+(pend.ops.length>1?'s':''),true);requestAnimationFrame(()=>{renderWires()})}
+    }else{
+      const turns=th.filter(m=>m!==pend&&m.content&&!(m.role==='assistant'&&m.err&&!m.content)).slice(-20).map(m=>({role:m.role,content:m.content}));
+      while(turns.length&&turns[0].role!=='user')turns.shift();
+      const r=await smp([{role:'user',content:agentRules(a)},...turns],{signal:ctl.signal,cache:false,modelTier:TIER[a.model]||'default',onText:({text})=>{pend.content=text;live()}});
+      pend.content=r.text;if(r.truncated)pend.err='Réponse coupée : demande moins à la fois.';
+    }
+  }catch(e){pend.content=e?.text||'';if(e?.code!=='cancelled'||!pend.content)pend.err=ERR[e?.code]||'Échec, réessaie.';if(e?.code==='not_granted'||e?.code==='sampling_disabled')smp=null}
+  pend.pending=false;if(!pend.content&&!pend.err)pend.err='Pas de réponse.';
+  busy=false;ctl=null;keepThreads();if(tab==='prompt')renderThread();updCmp();
+}
+function autoGrow(){pin.style.height='auto';pin.style.height=Math.min(pin.scrollHeight,160)+'px'}
+pin.addEventListener('input',autoGrow);
+pin.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+$('#cmp').addEventListener('submit',e=>{e.preventDefault();busy?ctl?.abort():send()});
+tg.addEventListener('change',()=>{target=tg.value;tab='prompt';renderInsp();updCmp()});
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;renderInsp()}));
+
+function select(s){sel=s;if(s)tab='details';if(s?.type==='node'&&byId(s.id)?.kind==='agent'&&!busy)target=s.id;renderNodes();renderWires();renderSide();renderInsp()}
 function goTo(id){
   const n=byId(id);if(!n)return;app.classList.remove('lib');select({type:'node',id});
   const el=nodesEl.querySelector(`[data-id="${CSS.escape(id)}"]`),W=stage.clientWidth,H=stage.clientHeight;
@@ -444,7 +583,7 @@ async function download(name,data){
 function openExport(){$('#flist').innerHTML=packFiles().map(f=>`<li>${esc(f.path)}</li>`).join('');document.querySelectorAll('.dlb').forEach(b=>b.hidden=!dl);$('#modal').hidden=false;$('[data-act=close]').focus()}
 
 stage.addEventListener('pointerdown',e=>{
-  if(e.button>0||e.target.closest('.ctrl'))return;
+  if(e.button>0||e.target.closest('.ctrl,.cmp'))return;
   const node=e.target.closest('.node'),port=e.target.closest('.port.out'),hit=e.target.closest('.hit');
   if(port&&node){act={t:'link',from:node.dataset.id}}
   else if(node){const n=byId(node.dataset.id),p=toWorld(e.clientX,e.clientY);act={t:'drag',n,dx:p.x-n.x,dy:p.y-n.y,sx:e.clientX,sy:e.clientY,moved:false};if(sel?.id!==n.id)select({type:'node',id:n.id})}
@@ -475,7 +614,7 @@ function endAct(e){
 }
 stage.addEventListener('pointerup',endAct);
 stage.addEventListener('pointercancel',endAct);
-stage.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||!e.deltaX)zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY);else{V={...V,x:V.x-e.deltaX,y:V.y-e.deltaY};applyView()}},{passive:false});
+stage.addEventListener('wheel',e=>{if(e.target.closest('.cmp'))return;e.preventDefault();if(e.ctrlKey||!e.deltaX)zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY);else{V={...V,x:V.x-e.deltaX,y:V.y-e.deltaY};applyView()}},{passive:false});
 
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){goTo(g.dataset.go);return}
@@ -489,7 +628,12 @@ document.addEventListener('click',e=>{
     case'close':$('#modal').hidden=true;break;
     case'lib':app.classList.toggle('lib');break;
     case'new':addNode(b.dataset.k);break;
-    case'undo':undo();break;
+    case'undo':undo();{const m=thread(target).at(-1);if(m?.undoable){m.undoable=false;keepThreads();if(tab==='prompt')renderThread()}}break;
+    case'talk':if(n){target=n.id;tab='prompt';renderInsp();updCmp();pin.focus()}break;
+    case'clear':threads[target]=[];keepThreads();renderThread();break;
+    case'stop':ctl?.abort();break;
+    case'sugg':pin.value=b.textContent;send();break;
+    case'copymsg':copy(b.closest('.msg').querySelector('.mt').textContent);break;
     case'zin':zoomAt(1.2,r.left+r.width/2,r.top+r.height/2);break;
     case'zout':zoomAt(1/1.2,r.left+r.width/2,r.top+r.height/2);break;
     case'fit':fit();break;
@@ -526,6 +670,7 @@ document.addEventListener('keydown',e=>{
   if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();save();return}
   if(e.key==='Escape'){if(!$('#modal').hidden){$('#modal').hidden=true;return}app.classList.remove('lib');if(!typing)select(null);return}
   if(typing)return;
+  if(e.key==='/'&&!mod){e.preventDefault();pin.focus();return}
   if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
   if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delSel()}
 });
@@ -537,7 +682,7 @@ render();if(needLayout){layout();renderNodes();renderWires()}applyView();updSave
 requestAnimationFrame(()=>{if(firstView)fit();renderWires()});
 document.fonts?.ready.then(()=>{renderWires();if(firstView)fit()});
 const cl=window.claude;
-if(cl?.use){cl.use('artifact').then(a=>{art=a}).catch(()=>{});cl.use('downloads').then(d=>{dl=d}).catch(()=>{})}
+if(cl?.use){cl.use('sample').then(f=>{smp=f;updCmp()}).catch(()=>{});cl.use('artifact').then(a=>{art=a}).catch(()=>{});cl.use('downloads').then(d=>{dl=d}).catch(()=>{})}
 }
 </script>
 </body>
