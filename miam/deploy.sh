@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Installe Miam sur un serveur Ubuntu et le sert en HTTPS sur un domaine.
-# Usage : curl -fsSL <url de ce script> | sudo bash -s -- web.amin-bentani.com
+# Usage : curl -fsSL <url de ce script> | sudo bash -s -- restaurants.projects.amin-bentani.com
 set -euo pipefail
 
-DOMAIN="${1:-web.amin-bentani.com}"
+DOMAIN="${1:-restaurants.projects.amin-bentani.com}"
 SRC="https://raw.githubusercontent.com/bentaniamin1/Idea/claude/festive-fermi-iknnss/miam/index.html"
 ROOT="/var/www/miam"
 
@@ -20,7 +20,7 @@ IP_DNS="$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}' || true)"
 echo "    IP du serveur : ${IP_PUB:-?}   IP du domaine : ${IP_DNS:-aucune}"
 if [ -z "$IP_DNS" ] || [ "$IP_DNS" != "$IP_PUB" ]; then
   echo "    ATTENTION : $DOMAIN ne pointe pas encore sur ce serveur."
-  echo "    Ajoute chez ton registraire un enregistrement A : web -> ${IP_PUB:-<IP du serveur>}"
+  echo "    Ajoute chez ton registraire un enregistrement A : ${DOMAIN%.amin-bentani.com} -> ${IP_PUB:-<IP du serveur>}"
   echo "    Le certificat HTTPS sera obtenu automatiquement dès que le DNS sera bon."
 fi
 
