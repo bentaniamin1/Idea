@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Miam · Le match des restos autour de toi</title>
+<meta name="description" content="Swipe les restaurants autour de toi. À droite tu aimes, à gauche tu passes.">
+<meta name="theme-color" content="#1d1a17">
+<style>
+  :root {
+    --bg: #f6efe6;
+    --ink: #1d1a17;
+    --muted: #6f655b;
+    --card: #fffaf4;
+    --line: #e4d8c9;
+    --like: #1f8a5b;
+    --nope: #d2452f;
+    --super: #2f6fd2;
+    --accent: #e8572a;
+    --radius: 22px;
+    --shadow: 0 18px 40px -18px rgba(40, 25, 10, .45);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161412; --ink:#f4ece2; --muted:#a69a8d; --card:#221f1c; --line:#38322c; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+  body { display: flex; flex-direction: column; overscroll-behavior: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px calc(10px); padding-top: max(14px, env(safe-area-inset-top));
+  }
+  .logo { font-weight: 900; font-size: 26px; letter-spacing: -.5px; display: flex; align-items: center; gap: 8px; }
+  .logo b { font-weight: 900; } .logo i { color: var(--accent); font-style: normal; }
+  .icon-btn {
+    position: relative; border: 1px solid var(--line); background: var(--card);
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 19px;
+  }
+  .badge {
+    position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+    background: var(--accent); color: #fff; border-radius: 10px; font-size: 12px; font-weight: 800;
+    display: grid; place-items: center;
+  }
+  .badge[hidden] { display: none; }
+  .head-actions { display: flex; gap: 8px; }
+
+  .where { text-align: center; color: var(--muted); font-size: 14px; margin: 0 18px 6px; min-height: 20px; }
+
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0 16px; min-height: 0; }
+  .deck { position: relative; width: min(420px, 100%); flex: 1; max-height: 600px; min-height: 380px; margin-top: 4px; }
+
+  .card {
+    position: absolute; inset: 0; border-radius: var(--radius); background: var(--card);
+    box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column;
+    touch-action: none; user-select: none; will-change: transform;
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .35s;
+    border: 1px solid var(--line);
+  }
+  .card.dragging { transition: none; cursor: grabbing; }
+  .card:not(.top) { transform: scale(.95) translateY(14px); pointer-events: none; }
+  .card.third { transform: scale(.9) translateY(28px); opacity: .7; }
+  .hero {
+    flex: 1.15; position: relative; display: grid; place-items: center; overflow: hidden;
+  }
+  .hero .emoji { font-size: 120px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.25)); }
+  .hero .dist {
+    position: absolute; left: 14px; bottom: 14px; background: rgba(0,0,0,.55); color: #fff;
+    padding: 6px 11px; border-radius: 999px; font-weight: 700; font-size: 14px; backdrop-filter: blur(6px);
+  }
+  .hero .kind {
+    position: absolute; right: 14px; top: 14px; background: rgba(255,255,255,.85); color: #222;
+    padding: 5px 10px; border-radius: 999px; font-weight: 700; font-size: 13px;
+  }
+  .stamp {
+    position: absolute; top: 26px; padding: 6px 14px; border: 4px solid; border-radius: 10px;
+    font-weight: 900; font-size: 30px; letter-spacing: 2px; opacity: 0; background: rgba(255,255,255,.9);
+  }
+  .stamp.like { left: 22px; color: var(--like); transform: rotate(-14deg); }
+  .stamp.nope { right: 22px; color: var(--nope); transform: rotate(14deg); }
+  .stamp.super { left: 50%; top: auto; bottom: 30px; transform: translateX(-50%); color: var(--super); }
+
+  .info { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .info h2 { margin: 0; font-size: 25px; line-height: 1.1; letter-spacing: -.3px; }
+  .sub { color: var(--muted); font-size: 15px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 13px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); }
+  .tag.open { border-color: var(--like); color: var(--like); font-weight: 700; }
+  .tag.closed { border-color: var(--nope); color: var(--nope); }
+  .hours { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .empty {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 12px; padding: 24px; color: var(--muted);
+  }
+  .empty .big { font-size: 64px; }
+  .empty h2 { color: var(--ink); margin: 0; }
+  .empty p { margin: 0; max-width: 300px; }
+
+  .controls { display: flex; gap: 18px; align-items: center; justify-content: center; padding: 18px 0; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  .ctl {
+    border: none; background: var(--card); box-shadow: 0 8px 22px -10px rgba(0,0,0,.45);
+    border-radius: 50%; display: grid; place-items: center; transition: transform .15s;
+  }
+  .ctl:active { transform: scale(.9); }
+  .ctl.nope { width: 66px; height: 66px; font-size: 30px; color: var(--nope); }
+  .ctl.like { width: 66px; height: 66px; font-size: 30px; color: var(--like); }
+  .ctl.super { width: 52px; height: 52px; font-size: 22px; color: var(--super); }
+  .ctl.undo { width: 44px; height: 44px; font-size: 18px; color: var(--muted); }
+  .ctl:disabled { opacity: .35; cursor: default; }
+
+  .primary {
+    border: none; background: var(--accent); color: #fff; font-weight: 800; padding: 14px 22px;
+    border-radius: 999px; font-size: 16px; box-shadow: 0 10px 24px -12px var(--accent);
+  }
+  .ghost { border: 1px solid var(--line); background: transparent; padding: 12px 20px; border-radius: 999px; font-weight: 700; }
+
+  /* Panneaux */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .sheet-bg.on { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--card);
+    border-radius: 24px 24px 0 0; max-height: 88vh; overflow: auto; padding: 8px 20px 24px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1);
+    width: min(560px, 100%); margin: 0 auto;
+  }
+  .sheet.on { transform: none; }
+  .grab { width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 6px auto 12px; }
+  .sheet h3 { margin: 0 0 14px; font-size: 22px; }
+  .sheet h4 { margin: 18px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--bg); padding: 8px 13px; border-radius: 999px; font-size: 15px;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  .range-row input { flex: 1; accent-color: var(--accent); }
+  .range-row output { min-width: 64px; text-align: right; font-weight: 800; }
+  .sheet-actions { display: flex; gap: 10px; margin-top: 22px; }
+  .sheet-actions .primary { flex: 1; }
+
+  .match-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .match-item { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+  .match-item .mini { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 28px; flex: none; }
+  .match-item .txt { flex: 1; min-width: 0; }
+  .match-item b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .match-item small { color: var(--muted); }
+  .match-item a, .match-item button.rm {
+    flex: none; text-decoration: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 8px 11px; border-radius: 999px; font-size: 14px; font-weight: 700;
+  }
+  .match-item button.rm { padding: 8px 10px; color: var(--muted); }
+  .star { color: var(--super); }
+
+  /* Écran « C'est un match » */
+  .match-pop {
+    position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; padding: 24px; text-align: center; color: #fff;
+    background: radial-gradient(circle at 50% 35%, rgba(232,87,42,.95), rgba(29,26,23,.97) 70%);
+  }
+  .match-pop.on { display: flex; animation: pop .35s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: scale(1.05); } }
+  .match-pop .title { font-size: 46px; font-weight: 900; letter-spacing: -1px; font-style: italic; }
+  .match-pop .emoji { font-size: 96px; }
+  .match-pop p { margin: 0; font-size: 18px; max-width: 320px; }
+  .match-pop .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .match-pop .ghost { color: #fff; border-color: rgba(255,255,255,.5); }
+  .match-pop a.primary { text-decoration: none; background: #fff; color: var(--accent); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; z-index: 40;
+    transition: all .25s; pointer-events: none; max-width: 90vw; text-align: center;
+  }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+  .spinner { width: 46px; height: 46px; border: 5px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (prefers-reduced-motion: reduce) { .card, .sheet, .toast { transition: none; } .match-pop.on { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-label="Miam"><span aria-hidden="true">🍽️</span><b>Mi<i>am</i></b></div>
+  <div class="head-actions">
+    <button class="icon-btn" id="btnFilters" aria-label="Filtres" title="Filtres">⚙️</button>
+    <button class="icon-btn" id="btnMatches" aria-label="Mes matchs" title="Mes matchs">❤️<span class="badge" id="matchCount" hidden>0</span></button>
+  </div>
+</header>
+<p class="where" id="where" aria-live="polite"></p>
+
+<main>
+  <div class="deck" id="deck" aria-live="polite"></div>
+  <div class="controls">
+    <button class="ctl undo" id="btnUndo" aria-label="Revenir au précédent" title="Revenir (Retour arrière)" disabled>↩︎</button>
+    <button class="ctl nope" id="btnNope" aria-label="Je passe" title="Je passe (←)">✕</button>
+    <button class="ctl super" id="btnSuper" aria-label="Coup de cœur, j'y vais maintenant" title="Coup de cœur (↑)">★</button>
+    <button class="ctl like" id="btnLike" aria-label="J'aime" title="J'aime (→)">♥</button>
+  </div>
+</main>
+
+<!-- Filtres -->
+<div class="sheet-bg" id="sheetBg"></div>
+<section class="sheet" id="filtersSheet" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <div class="grab"></div>
+  <h3 id="fTitle">Ce qui te fait envie</h3>
+
+  <h4>Distance maximale</h4>
+  <div class="range-row">
+    <input type="range" id="fRadius" min="300" max="5000" step="100" value="1500" aria-label="Distance maximale">
+    <output id="fRadiusOut">1,5 km</output>
+  </div>
+
+  <h4>Type d'endroit</h4>
+  <div class="chips" id="fKinds"></div>
+
+  <h4>Cuisine <small style="text-transform:none;letter-spacing:0">(rien de coché = tout)</small></h4>
+  <div class="chips" id="fCuisines"></div>
+
+  <h4>Options</h4>
+  <div class="chips" id="fOptions"></div>
+
+  <div class="sheet-actions">
+    <button class="ghost" id="fReset">Tout effacer</button>
+    <button class="primary" id="fApply">Voir les restos</button>
+  </div>
+</section>
+
+<!-- Matchs -->
+<section class="sheet" id="matchesSheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="grab"></div>
+  <h3 id="mTitle">Mes matchs</h3>
+  <ul class="match-list" id="matchList"></ul>
+  <div class="sheet-actions">
+    <button class="ghost" id="mClear">Tout effacer</button>
+    <button class="primary" id="mClose">Continuer à swiper</button>
+  </div>
+</section>
+
+<!-- C'est un match -->
+<div class="match-pop" id="matchPop" role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="title" id="popTitle">Coup de cœur !</div>
+  <div class="emoji" id="popEmoji">🍕</div>
+  <p id="popText"></p>
+  <div class="row">
+    <a class="primary" id="popGo" target="_blank" rel="noopener">🧭 J'y vais</a>
+    <button class="ghost" id="popClose">Continuer</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Données de référence ---------- */
+  const CUISINES = [
+    { id: 'pizza',      label: 'Pizza',        emoji: '🍕', match: ['pizza'] },
+    { id: 'burger',     label: 'Burger',       emoji: '🍔', match: ['burger', 'american'] },
+    { id: 'french',     label: 'Français',     emoji: '🥖', match: ['french', 'regional', 'crepe', 'brasserie'] },
+    { id: 'italian',    label: 'Italien',      emoji: '🍝', match: ['italian', 'pasta'] },
+    { id: 'japanese',   label: 'Japonais',     emoji: '🍣', match: ['japanese', 'sushi', 'ramen'] },
+    { id: 'chinese',    label: 'Chinois',      emoji: '🥡', match: ['chinese', 'dim_sum', 'noodle'] },
+    { id: 'asian',      label: 'Asiatique',    emoji: '🍜', match: ['asian', 'thai', 'vietnamese', 'korean', 'pho'] },
+    { id: 'indian',     label: 'Indien',       emoji: '🍛', match: ['indian', 'pakistani', 'nepalese'] },
+    { id: 'kebab',      label: 'Kebab',        emoji: '🥙', match: ['kebab', 'turkish', 'lebanese', 'greek', 'falafel'] },
+    { id: 'mexican',    label: 'Mexicain',     emoji: '🌮', match: ['mexican', 'tex-mex', 'tacos', 'french_tacos'] },
+    { id: 'african',    label: 'Africain',     emoji: '🍲', match: ['african', 'moroccan', 'senegalese', 'ethiopian', 'couscous', 'algerian', 'tunisian'] },
+    { id: 'sandwich',   label: 'Sandwich',     emoji: '🥪', match: ['sandwich', 'bagel', 'salad'] },
+    { id: 'seafood',    label: 'Poisson',      emoji: '🦞', match: ['seafood', 'fish', 'fish_and_chips'] },
+    { id: 'steak',      label: 'Viande',       emoji: '🥩', match: ['steak_house', 'grill', 'barbecue', 'meat'] },
+    { id: 'coffee',     label: 'Café & dessert', emoji: '🧁', match: ['coffee_shop', 'cake', 'ice_cream', 'dessert', 'pastry', 'brunch', 'breakfast'] },
+  ];
+  const KINDS = [
+    { id: 'restaurant', label: 'Restaurant', emoji: '🍽️' },
+    { id: 'fast_food',  label: 'Fast-food',  emoji: '🍟' },
+    { id: 'cafe',       label: 'Café',       emoji: '☕' },
+  ];
+  const OPTIONS = [
+    { id: 'open',       label: '🕒 Ouvert maintenant' },
+    { id: 'veggie',     label: '🥗 Végétarien' },
+    { id: 'vegan',      label: '🌱 Vegan' },
+    { id: 'halal',      label: '☪️ Halal' },
+    { id: 'takeaway',   label: '🥡 À emporter' },
+    { id: 'terrace',    label: '☀️ Terrasse' },
+    { id: 'wheelchair', label: '♿ Accessible' },
+  ];
+  const GRADIENTS = [
+    ['#ff9a5a', '#e8572a'], ['#f6c453', '#e68a2e'], ['#7fd1ae', '#1f8a5b'], ['#8fb6ff', '#2f6fd2'],
+    ['#f19ac0', '#c03f78'], ['#c7a6ff', '#6d48c9'], ['#ffd08a', '#c2702a'], ['#9fe0e8', '#2a8ea0'],
+  ];
+
+  /* ---------- État ---------- */
+  const LS = { filters: 'miam.filters', matches: 'miam.matches', seen: 'miam.seen' };
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  const state = {
+    pos: null,
+    placeLabel: '',
+    all: [],           // tous les restos chargés
+    queue: [],         // restos filtrés restant à swiper
+    history: [],       // pour revenir en arrière
+    demo: false,
+    loading: false,
+    filters: Object.assign({ radius: 1500, kinds: ['restaurant', 'fast_food'], cuisines: [], options: [] }, load(LS.filters, {})),
+    matches: load(LS.matches, []),
+    seen: new Set(load(LS.seen, [])),
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const deck = $('deck');
+
+  /* ---------- Outils ---------- */
+  const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const km = (m) => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+  const walk = (m) => { const min = Math.max(1, Math.round(m / 80)); return min < 60 ? `${min} min à pied` : `${Math.round(min / 6) / 10} h à pied`; };
+  function haversine(a, b) {
+    const R = 6371e3, r = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function hash(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600);
+  }
+
+  /* ---------- Horaires d'ouverture (format OpenStreetMap, cas courants) ---------- */
+  const DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+  function isOpenNow(oh, now = new Date()) {
+    if (!oh) return null;
+    oh = oh.trim();
+    if (oh === '24/7') return true;
+    const today = (now.getDay() + 6) % 7;            // lundi = 0
+    const yesterday = (today + 6) % 7;
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    let result = null;
+    try {
+      for (let rule of oh.split(';')) {
+        rule = rule.trim();
+        if (!rule) continue;
+        if (/PH|SH|week|[A-Z][a-z]{2} \d/.test(rule) && !/^(Mo|Tu|We|Th|Fr|Sa|Su)/.test(rule)) continue;
+        let m = rule.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?,?)+)\s+(.*)$/);
+        let days, times;
+        if (m) { days = parseDays(m[1]); times = m[2]; }
+        else if (/^\d/.test(rule)) { days = [0, 1, 2, 3, 4, 5, 6]; times = rule; }
+        else continue;
+        if (/off|closed/i.test(times)) { if (days.includes(today)) result = false; continue; }
+        if (days.includes(today)) result = false;
+        for (const span of times.split(',')) {
+          const t = span.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+          if (!t) continue;
+          const start = +t[1] * 60 + +t[2]; let end = +t[3] * 60 + +t[4];
+          if (end <= start) end += 24 * 60;          // passe minuit
+          if (days.includes(today) && minutes >= start && minutes < end) return true;
+          if (days.includes(yesterday) && end > 1440 && minutes < end - 1440) return true;
+        }
+      }
+    } catch { return null; }
+    return result;
+  }
+  function parseDays(s) {
+    const out = new Set();
+    for (const part of s.split(',').filter(Boolean)) {
+      const [a, b] = part.split('-');
+      const i = DAYS.indexOf(a), j = b ? DAYS.indexOf(b) : i;
+      if (i < 0 || j < 0) continue;
+      for (let k = i; ; k = (k + 1) % 7) { out.add(k); if (k === j) break; }
+    }
+    return [...out];
+  }
+  const HOURS_FR = { Mo: 'lun', Tu: 'mar', We: 'mer', Th: 'jeu', Fr: 'ven', Sa: 'sam', Su: 'dim', off: 'fermé', PH: 'fériés' };
+  const hoursFr = (oh) => oh.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|off|PH)\b/g, (d) => HOURS_FR[d]).replace(/,(?=\d)/g, ', ').replace(/;\s*/g, ' · ');
+
+  /* ---------- Normalisation d'un lieu ---------- */
+  function cuisineOf(tags) {
+    const raw = (tags.cuisine || '').toLowerCase().split(/[;,]/).map((s) => s.trim());
+    for (const c of CUISINES) if (raw.some((r) => c.match.includes(r))) return c;
+    return null;
+  }
+  function normalize(el, origin) {
+    const t = el.tags || {};
+    const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+    if (!t.name || lat == null) return null;
+    const cuisine = cuisineOf(t);
+    const kind = KINDS.find((k) => k.id === t.amenity) || KINDS[0];
+    const addr = [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ') || t['addr:city'] || '';
+    const diet = (k) => ['yes', 'only'].includes(t[`diet:${k}`]);
+    return {
+      id: `${el.type}/${el.id}`,
+      name: t.name,
+      lat, lon,
+      dist: haversine(origin, { lat, lon }),
+      kind: kind.id,
+      kindLabel: kind.label,
+      cuisine,
+      cuisineRaw: (t.cuisine || '').split(';')[0].replace(/_/g, ' '),
+      emoji: cuisine?.emoji || kind.emoji,
+      addr,
+      hours: t.opening_hours || '',
+      phone: t.phone || t['contact:phone'] || '',
+      website: t.website || t['contact:website'] || '',
+      veggie: diet('vegetarian') || diet('vegan'),
+      vegan: diet('vegan'),
+      halal: diet('halal') || t['diet:halal'] === 'yes',
+      takeaway: ['yes', 'only'].includes(t.takeaway),
+      terrace: t.outdoor_seating === 'yes',
+      wheelchair: t.wheelchair === 'yes',
+    };
+  }
+
+  /* ---------- Chargement des restos (OpenStreetMap, sans clé) ---------- */
+  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  async function fetchPlaces(pos, radius) {
+    const q = `[out:json][timeout:25];nwr["amenity"~"^(restaurant|fast_food|cafe)$"]["name"](around:${radius},${pos.lat},${pos.lon});out center tags 400;`;
+    let lastErr;
+    for (const url of OVERPASS) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 20000);
+        const res = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        return json.elements.map((e) => normalize(e, pos)).filter(Boolean);
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr;
+  }
+
+  async function reverseGeocode(pos) {
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&lat=${pos.lat}&lon=${pos.lon}&accept-language=fr`);
+      const j = await r.json();
+      const a = j.address || {};
+      return a.suburb || a.neighbourhood || a.city_district || a.city || a.town || a.village || '';
+    } catch { return ''; }
+  }
+
+  /* Restos fictifs si pas de réseau ou de position (pour essayer quand même) */
+  function demoPlaces(pos) {
+    const names = {
+      pizza: ['Pizzeria Bella Notte', 'Da Luigi', 'Il Forno'], burger: ['Big Smoke Burger', 'Le Comptoir du Burger'],
+      french: ['Bistrot des Halles', 'Chez Margot', 'La Petite Cave'], italian: ['Trattoria Nonna', 'Pasta Fresca'],
+      japanese: ['Sushi Kaito', 'Ramen Ichiban'], chinese: ['Le Palais de Jade', 'Dim Sum Garden'],
+      asian: ['Pho Saigon', 'Bangkok Street'], indian: ['Taj Mahal', 'Curry House'], kebab: ['Istanbul Grill', 'Le Cèdre'],
+      mexican: ['El Taco Loco', 'Cantina Frida'], african: ['Le Riad', 'Teranga'], sandwich: ['Bagel Corner', 'Green Bowl'],
+      seafood: ["L'Écailler", 'La Marée'], steak: ['Le Boucher Gourmand', 'Grill & Co'], coffee: ['Café Mila', 'Brunch Club'],
+    };
+    const out = []; let i = 0;
+    for (const c of CUISINES) {
+      for (const name of names[c.id] || []) {
+        const h = hash(name), ang = (h % 360) * Math.PI / 180, d = 150 + (h % 2600);
+        const lat = pos.lat + (d * Math.cos(ang)) / 111320, lon = pos.lon + (d * Math.sin(ang)) / (111320 * Math.cos(pos.lat * Math.PI / 180));
+        const kind = ['burger', 'kebab', 'sandwich'].includes(c.id) ? 'fast_food' : c.id === 'coffee' ? 'cafe' : 'restaurant';
+        out.push({
+          id: 'demo/' + i++, name, lat, lon, dist: haversine(pos, { lat, lon }), kind,
+          kindLabel: KINDS.find((k) => k.id === kind).label, cuisine: c, cuisineRaw: c.label, emoji: c.emoji,
+          addr: `${(h % 80) + 1} rue ${['de la Paix', 'Victor Hugo', 'des Lilas', 'du Marché', 'Gambetta'][h % 5]}`,
+          hours: h % 3 ? 'Mo-Sa 11:30-14:30,18:30-23:00' : 'Mo-Su 10:00-23:30', phone: '', website: '',
+          veggie: h % 3 === 0 || c.id === 'sandwich', vegan: h % 7 === 0, halal: ['kebab', 'african', 'indian'].includes(c.id),
+          takeaway: h % 2 === 0, terrace: h % 4 < 2, wheelchair: h % 5 < 2,
+        });
+      }
+    }
+    return out;
+  }
+
+  /* ---------- Filtres ---------- */
+  function applyFilters() {
+    const f = state.filters;
+    state.queue = state.all
+      .filter((p) => p.dist <= f.radius)
+      .filter((p) => f.kinds.length === 0 || f.kinds.includes(p.kind))
+      .filter((p) => f.cuisines.length === 0 || (p.cuisine && f.cuisines.includes(p.cuisine.id)))
+      .filter((p) => !f.options.includes('veggie') || p.veggie)
+      .filter((p) => !f.options.includes('vegan') || p.vegan)
+      .filter((p) => !f.options.includes('halal') || p.halal)
+      .filter((p) => !f.options.includes('takeaway') || p.takeaway)
+      .filter((p) => !f.options.includes('terrace') || p.terrace)
+      .filter((p) => !f.options.includes('wheelchair') || p.wheelchair)
+      .filter((p) => !f.options.includes('open') || isOpenNow(p.hours) === true)
+      .filter((p) => !state.seen.has(p.id))
+      // Les plus proches d'abord, avec un peu de hasard pour varier
+      .map((p) => ({ p, score: p.dist * (0.75 + (hash(p.id + new Date().toDateString()) % 50) / 100) }))
+      .sort((a, b) => a.score - b.score)
+      .map((x) => x.p);
+    state.history = [];
+    render();
+  }
+
+  /* ---------- Rendu des cartes ---------- */
+  function cardHtml(p) {
+    const [g1, g2] = GRADIENTS[hash(p.name) % GRADIENTS.length];
+    const open = isOpenNow(p.hours);
+    const tags = [];
+    if (open === true) tags.push('<span class="tag open">Ouvert</span>');
+    if (open === false) tags.push('<span class="tag closed">Fermé</span>');
+    if (p.cuisineRaw) tags.push(`<span class="tag">${escapeHtml(p.cuisine?.label || p.cuisineRaw)}</span>`);
+    if (p.vegan) tags.push('<span class="tag">🌱 Vegan</span>'); else if (p.veggie) tags.push('<span class="tag">🥗 Végé</span>');
+    if (p.halal) tags.push('<span class="tag">☪️ Halal</span>');
+    if (p.terrace) tags.push('<span class="tag">☀️ Terrasse</span>');
+    if (p.takeaway) tags.push('<span class="tag">🥡 À emporter</span>');
+    if (p.wheelchair) tags.push('<span class="tag">♿</span>');
+    return `
+      <div class="hero" style="background:linear-gradient(135deg, ${g1}, ${g2})">
+        <div class="emoji" aria-hidden="true">${p.emoji}</div>
+        <div class="kind">${escapeHtml(p.kindLabel)}</div>
+        <div class="dist">📍 ${km(p.dist)} · ${walk(p.dist)}</div>
+        <div class="stamp like">MIAM</div>
+        <div class="stamp nope">BOF</div>
+        <div class="stamp super">J'Y VAIS</div>
+      </div>
+      <div class="info">
+        <h2>${escapeHtml(p.name)}</h2>
+        ${p.addr ? `<div class="sub">${escapeHtml(p.addr)}</div>` : ''}
+        <div class="tags">${tags.join('')}</div>
+        ${p.hours ? `<div class="hours" title="${escapeHtml(hoursFr(p.hours))}">🕒 ${escapeHtml(hoursFr(p.hours))}</div>` : ''}
+      </div>`;
+  }
+
+  function render() {
+    deck.innerHTML = '';
+    const ready = !state.loading && state.all.length > 0;
+    for (const b of ['btnNope', 'btnLike', 'btnSuper']) $(b).disabled = !ready || state.queue.length === 0;
+    $('btnUndo').disabled = state.history.length === 0;
+
+    if (state.loading) {
+      deck.innerHTML = `<div class="empty"><div class="spinner"></div><p>On cherche les restos autour de toi…</p></div>`;
+      return;
+    }
+    if (!state.pos) {
+      deck.innerHTML = `<div class="empty"><div class="big">📍</div><h2>Trouve ton prochain resto</h2>
+        <p>Swipe à droite ceux qui te tentent, à gauche les autres. On a besoin de ta position pour te montrer ce qu'il y a autour.</p>
+        <button class="primary" id="btnLocate">Utiliser ma position</button>
+        <button class="ghost" id="btnDemo">Essayer sans position (démo)</button></div>`;
+      $('btnLocate').onclick = locate;
+      $('btnDemo').onclick = () => start({ lat: 48.8606, lon: 2.3376 }, true, 'Démo · Paris centre');
+      return;
+    }
+    if (state.queue.length === 0) {
+      const filtered = state.filters.cuisines.length || state.filters.options.length || state.filters.radius < 5000;
+      deck.innerHTML = `<div class="empty"><div class="big">🍽️</div><h2>Plus de restos à voir</h2>
+        <p>${state.all.length === 0 ? 'Aucun resto trouvé ici.' : filtered ? 'Élargis la distance ou enlève un filtre pour en voir plus.' : 'Tu as tout vu dans le coin !'}</p>
+        <button class="primary" id="btnOpenFilters">Changer les filtres</button>
+        ${state.seen.size ? '<button class="ghost" id="btnReseen">Revoir ceux que j\'ai passés</button>' : ''}</div>`;
+      $('btnOpenFilters').onclick = () => openSheet('filtersSheet');
+      if ($('btnReseen')) $('btnReseen').onclick = () => { state.seen.clear(); save(LS.seen, []); applyFilters(); };
+      return;
+    }
+    const visible = state.queue.slice(0, 3).reverse();
+    visible.forEach((p, i) => {
+      const el = document.createElement('article');
+      el.className = 'card' + (i === visible.length - 1 ? ' top' : '') + (i === 0 && visible.length === 3 ? ' third' : '');
+      el.innerHTML = cardHtml(p);
+      el.setAttribute('aria-label', `${p.name}, ${p.cuisine?.label || p.kindLabel}, à ${km(p.dist)}`);
+      deck.appendChild(el);
+      if (i === visible.length - 1) enableDrag(el);
+    });
+  }
+
+  /* ---------- Swipe ---------- */
+  function enableDrag(card) {
+    let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false;
+    const stamps = { like: card.querySelector('.stamp.like'), nope: card.querySelector('.stamp.nope'), super: card.querySelector('.stamp.super') };
+    card.addEventListener('pointerdown', (e) => {
+      dragging = true; startX = e.clientX; startY = e.clientY; dx = dy = 0;
+      card.setPointerCapture(e.pointerId); card.classList.add('dragging');
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      dx = e.clientX - startX; dy = e.clientY - startY;
+      card.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
+      stamps.like.style.opacity = Math.max(0, Math.min(1, dx / 100));
+      stamps.nope.style.opacity = Math.max(0, Math.min(1, -dx / 100));
+      stamps.super.style.opacity = Math.max(0, Math.min(1, (-dy - Math.abs(dx)) / 100));
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false; card.classList.remove('dragging');
+      if (dx > 110) decide('like');
+      else if (dx < -110) decide('nope');
+      else if (dy < -120 && Math.abs(dx) < 90) decide('super');
+      else { card.style.transform = ''; Object.values(stamps).forEach((s) => (s.style.opacity = 0)); }
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+  }
+
+  function decide(action) {
+    const p = state.queue[0];
+    if (!p) return;
+    const card = deck.querySelector('.card.top');
+    if (card) {
+      const s = card.querySelector('.stamp.' + action); if (s) s.style.opacity = 1;
+      const w = window.innerWidth;
+      card.style.transform = action === 'like' ? `translate(${w}px, 40px) rotate(30deg)`
+        : action === 'nope' ? `translate(${-w}px, 40px) rotate(-30deg)` : `translate(0, ${-window.innerHeight}px)`;
+      card.style.opacity = '0';
+    }
+    state.queue.shift();
+    state.seen.add(p.id); save(LS.seen, [...state.seen].slice(-2000));
+    state.history.push({ p, action });
+    if (action !== 'nope') addMatch(p, action === 'super');
+    setTimeout(render, 260);
+    if (action === 'super') showMatch(p);
+  }
+
+  function undo() {
+    const last = state.history.pop();
+    if (!last) return;
+    state.seen.delete(last.p.id); save(LS.seen, [...state.seen]);
+    if (last.action !== 'nope') { state.matches = state.matches.filter((m) => m.id !== last.p.id); saveMatches(); }
+    state.queue.unshift(last.p);
+    render();
+  }
+
+  /* ---------- Matchs ---------- */
+  function directions(p) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking`;
+  }
+  function addMatch(p, star) {
+    state.matches = state.matches.filter((m) => m.id !== p.id);
+    state.matches.unshift({ id: p.id, name: p.name, emoji: p.emoji, lat: p.lat, lon: p.lon, dist: p.dist, label: p.cuisine?.label || p.kindLabel, phone: p.phone, website: p.website, star, at: Date.now() });
+    saveMatches();
+    if (!star) toast(`❤️ ${p.name} ajouté à tes matchs`);
+  }
+  function saveMatches() {
+    save(LS.matches, state.matches.slice(0, 200));
+    const n = state.matches.length;
+    $('matchCount').hidden = n === 0; $('matchCount').textContent = n;
+  }
+  function showMatch(p) {
+    $('popEmoji').textContent = p.emoji;
+    $('popText').textContent = `Direction ${p.name}. C'est à ${km(p.dist)}, environ ${walk(p.dist)}.`;
+    $('popGo').href = directions(p);
+    $('matchPop').classList.add('on');
+    $('popClose').focus();
+  }
+  function renderMatches() {
+    const ul = $('matchList');
+    if (!state.matches.length) { ul.innerHTML = '<li class="sub">Pas encore de match. Swipe à droite les restos qui te tentent !</li>'; return; }
+    ul.innerHTML = state.matches.map((m, i) => {
+      const [g1, g2] = GRADIENTS[hash(m.name) % GRADIENTS.length];
+      const d = state.pos ? haversine(state.pos, m) : m.dist;
+      return `<li class="match-item">
+        <div class="mini" style="background:linear-gradient(135deg,${g1},${g2})">${m.emoji}</div>
+        <div class="txt"><b>${m.star ? '<span class="star">★</span> ' : ''}${escapeHtml(m.name)}</b>
+          <small>${escapeHtml(m.label)} · ${km(d)}</small></div>
+        ${m.phone ? `<a href="tel:${escapeHtml(m.phone.replace(/\s/g, ''))}" aria-label="Appeler ${escapeHtml(m.name)}">📞</a>` : ''}
+        <a href="${directions(m)}" target="_blank" rel="noopener">🧭 Y aller</a>
+        <button class="rm" data-i="${i}" aria-label="Retirer ${escapeHtml(m.name)}">✕</button></li>`;
+    }).join('');
+    ul.querySelectorAll('.rm').forEach((b) => (b.onclick = () => { state.matches.splice(+b.dataset.i, 1); saveMatches(); renderMatches(); }));
+  }
+
+  /* ---------- Panneaux ---------- */
+  let openId = null;
+  function openSheet(id) {
+    if (id === 'filtersSheet') renderFilters();
+    if (id === 'matchesSheet') renderMatches();
+    openId = id; $(id).classList.add('on'); $('sheetBg').classList.add('on');
+    $(id).querySelector('button, input')?.focus();
+  }
+  function closeSheet() {
+    if (!openId) return;
+    $(openId).classList.remove('on'); $('sheetBg').classList.remove('on'); openId = null;
+  }
+
+  let draft;
+  function renderFilters() {
+    draft = JSON.parse(JSON.stringify(state.filters));
+    const chips = (el, items, key) => {
+      el.innerHTML = items.map((it) => `<button class="chip" data-id="${it.id}" aria-pressed="${draft[key].includes(it.id)}">${it.emoji ? it.emoji + ' ' : ''}${it.label}</button>`).join('');
+      el.querySelectorAll('.chip').forEach((c) => (c.onclick = () => {
+        const list = draft[key], i = list.indexOf(c.dataset.id);
+        i >= 0 ? list.splice(i, 1) : list.push(c.dataset.id);
+        c.setAttribute('aria-pressed', i < 0);
+      }));
+    };
+    chips($('fKinds'), KINDS, 'kinds');
+    chips($('fCuisines'), CUISINES, 'cuisines');
+    chips($('fOptions'), OPTIONS, 'options');
+    $('fRadius').value = draft.radius; $('fRadiusOut').textContent = km(draft.radius);
+  }
+  $('fRadius').oninput = (e) => { draft.radius = +e.target.value; $('fRadiusOut').textContent = km(draft.radius); };
+  $('fReset').onclick = () => { state.filters = { radius: 1500, kinds: ['restaurant', 'fast_food'], cuisines: [], options: [] }; renderFilters(); };
+  $('fApply').onclick = async () => {
+    const needMore = draft.radius > (state.loadedRadius || 0);
+    state.filters = draft; save(LS.filters, draft); closeSheet();
+    if (state.pos && needMore && !state.demo) await loadAround(state.pos);
+    else applyFilters();
+  };
+
+  /* ---------- Démarrage ---------- */
+  async function loadAround(pos) {
+    state.loading = true; render();
+    const radius = Math.max(state.filters.radius, 2000);
+    try {
+      state.all = await fetchPlaces(pos, radius);
+      state.loadedRadius = radius;
+      if (!state.all.length) toast('Aucun resto référencé ici sur OpenStreetMap.');
+    } catch {
+      state.all = demoPlaces(pos); state.demo = true; state.loadedRadius = 99999;
+      $('where').textContent = '📍 Hors ligne · restos de démonstration';
+      toast("Impossible de charger les vrais restos : mode démo.");
+    }
+    state.loading = false;
+    applyFilters();
+  }
+
+  async function start(pos, demo, label) {
+    state.pos = pos; state.demo = demo;
+    $('where').textContent = '📍 ' + (label || 'Autour de toi');
+    if (demo) { state.all = demoPlaces(pos); state.loadedRadius = 99999; applyFilters(); return; }
+    loadAround(pos);
+    if (!label) reverseGeocode(pos).then((n) => { if (n && !state.demo) $('where').textContent = '📍 Autour de toi · ' + n; });
+  }
+
+  function locate() {
+    if (!navigator.geolocation) { toast("Ton navigateur ne donne pas la position. Voici la démo."); return start({ lat: 48.8606, lon: 2.3376 }, true, 'Démo · Paris centre'); }
+    state.loading = true; render();
+    navigator.geolocation.getCurrentPosition(
+      (p) => { state.loading = false; start({ lat: p.coords.latitude, lon: p.coords.longitude }, false); },
+      () => { state.loading = false; toast('Position refusée : voici une démo à Paris.'); start({ lat: 48.8606, lon: 2.3376 }, true, 'Démo · Paris centre'); },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+    );
+  }
+
+  /* ---------- Événements ---------- */
+  $('btnNope').onclick = () => decide('nope');
+  $('btnLike').onclick = () => decide('like');
+  $('btnSuper').onclick = () => decide('super');
+  $('btnUndo').onclick = undo;
+  $('btnFilters').onclick = () => openSheet('filtersSheet');
+  $('btnMatches').onclick = () => openSheet('matchesSheet');
+  $('sheetBg').onclick = closeSheet;
+  $('mClose').onclick = closeSheet;
+  $('mClear').onclick = () => { if (confirm('Effacer tous tes matchs ?')) { state.matches = []; saveMatches(); renderMatches(); } };
+  $('popClose').onclick = () => $('matchPop').classList.remove('on');
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeSheet(); $('matchPop').classList.remove('on'); return; }
+    if (openId || $('matchPop').classList.contains('on') || e.target.matches('input, textarea')) return;
+    if (e.key === 'ArrowRight') decide('like');
+    else if (e.key === 'ArrowLeft') decide('nope');
+    else if (e.key === 'ArrowUp') { e.preventDefault(); decide('super'); }
+    else if (e.key === 'Backspace') undo();
+  });
+
+  saveMatches();
+  render();
+  // Déjà autorisé ? On localise tout de suite.
+  navigator.permissions?.query({ name: 'geolocation' }).then((s) => { if (s.state === 'granted') locate(); }).catch(() => {});
+})();
+</script>
+</body>
+</html>
